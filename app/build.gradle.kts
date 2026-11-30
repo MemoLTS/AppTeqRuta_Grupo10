@@ -110,6 +110,7 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     // org.json real para las pruebas en la JVM (el de android.jar no hace nada en tests locales)
     testImplementation(libs.org.json)
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
     // Pruebas instrumentadas (en emulador o dispositivo): ./gradlew connectedDebugAndroidTest
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.runner)
@@ -136,4 +137,8 @@ tasks.register<JacocoReport>("jacocoReport") {
     )
     sourceDirectories.setFrom("src/main/java")
     executionData.setFrom(fileTree(layout.buildDirectory) { include("jacoco/testDebugUnitTest.exec", "outputs/unit_test_code_coverage/debugUnitTest/*.exec") })
+}
+
+tasks.withType<Test> {
+    jvmArgs("--add-modules=jdk.httpserver")
 }

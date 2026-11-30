@@ -12,3 +12,6 @@
 keystore.properties
 /microservicios/*/target/
 /microservicios/*/data/
+
+*.jks
+*.keystore

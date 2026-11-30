@@ -1,8 +1,9 @@
 package com.example.teqruta.data.remoto
 
-import com.sun.net.httpserver.HttpServer
-import java.net.InetSocketAddress
-import java.net.ServerSocket
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -10,36 +11,34 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-// Simula Open-Meteo con un servidor local: dos rutas (geocodificación y pronóstico), sin internet.
+// Simula Open-Meteo con MockWebServer: dos rutas (geocodificación y pronóstico), sin internet.
 class ApiClimaRetrofitTest {
-    private lateinit var servidor: HttpServer
+    private lateinit var servidor: MockWebServer
     private val rutas = mutableListOf<String>()
     private var geo = """{"results":[{"name":"Chillán","latitude":-36.6,"longitude":-72.1}]}"""
     private var pronostico = """{"current":{"temperature_2m":21.4,"weather_code":61,"wind_speed_10m":9.0}}"""
     private var codigoPronostico = 200
 
     @Before fun iniciar() {
-        servidor = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        servidor.createContext("/geo") { ex ->
-            rutas.add(ex.requestURI.toString()); responder(ex, 200, geo)
-        }
-        servidor.createContext("/forecast") { ex ->
-            rutas.add(ex.requestURI.toString()); responder(ex, codigoPronostico, pronostico)
+        servidor = MockWebServer()
+        servidor.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path ?: ""
+                rutas.add(path)
+                return when {
+                    path.startsWith("/geo") -> MockResponse().setResponseCode(200).setBody(geo)
+                    path.startsWith("/forecast") -> MockResponse().setResponseCode(codigoPronostico).setBody(pronostico)
+                    else -> MockResponse().setResponseCode(404)
+                }
+            }
         }
         servidor.start()
     }
 
-    private fun responder(ex: com.sun.net.httpserver.HttpExchange, codigo: Int, cuerpo: String) {
-        val b = cuerpo.toByteArray()
-        ex.sendResponseHeaders(codigo, b.size.toLong())
-        ex.responseBody.use { it.write(b) }
-        ex.close()
-    }
-
-    @After fun detener() = servidor.stop(0)
+    @After fun detener() = servidor.shutdown()
 
     private fun api(): ApiClimaRetrofit {
-        val base = "http://127.0.0.1:${servidor.address.port}"
+        val base = servidor.url("/").toString().removeSuffix("/")
         return ApiClimaRetrofit("$base/geo", "$base/forecast", timeoutMs = 2_000)
     }
 
@@ -83,8 +82,10 @@ class ApiClimaRetrofitTest {
 
     @Test
     fun `sin servidor se informa sin conexion`() = runBlocking {
-        val puerto = ServerSocket(0).use { it.localPort }
-        val api = ApiClimaRetrofit("http://127.0.0.1:$puerto/geo", "http://127.0.0.1:$puerto/f", 1_000)
+        // Apuntar a un puerto cerrado o apagar el servidor previamente
+        servidor.shutdown()
+        val base = servidor.url("/").toString().removeSuffix("/")
+        val api = ApiClimaRetrofit("$base/geo", "$base/forecast", 1_000)
         assertEquals(TipoErrorApi.SIN_CONEXION, (api.obtenerClima("Chillán") as ResultadoApi.Error).tipo)
     }
 }
