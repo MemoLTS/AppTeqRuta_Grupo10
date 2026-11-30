@@ -24,22 +24,28 @@
 | Dispositivos Android | ✅ minSdk 26 |
 | **Funcionar hasta 8 horas sin conexión sin perder datos** y sincronizar al recuperar señal | ❌ **Pendiente.** Los datos hoy viven en memoria: se pierden al cerrar la app. Requiere base de datos local (Room) y sincronización en segundo plano (WorkManager). |
 | **Fuente pública de precios de combustible** | ❌ **Pendiente.** La tarifa la registra el administrador a mano (queda indicado como fuente). Hay que elegir la fuente pública y conectarla. |
-| **Cálculo centralizado** | ⚠️ Parcial. Hay un único punto de cálculo, pero corre en el teléfono. Para que sea realmente central debe ejecutarse en un servidor; la app solo enviaría lo declarado. |
+| **Cálculo centralizado** | ⚠️ Parcial. Hay un único punto de cálculo y ya existe la conexión REST: el servidor recibe cada traslado con su cálculo y puede recalcularlo (`docs/API_REST.md`). Falta implementar el servidor real. |
 | **Protección de datos personales** | ⚠️ Parcial. Hecho: mínimo de datos, acceso por rol, contraseñas con hash. Falta: cifrado de los datos en el dispositivo, política de retención y aviso de privacidad. |
 | Integración con el ERP | No requerida por el caso |
 
 Marco legal a considerar: la Ley 19.628 está vigente; la Ley 21.719 tiene vigencia prevista para el 1 de diciembre de 2026,
 aunque hay un proyecto en trámite para aplazarla un año. Conviene diseñar ya con sus principios (finalidad, minimización, seguridad).
 
+## 2b. Cambio de modelo de vehículos (nov 2026)
+Los vehículos pertenecen a un usuario por id (`Vehiculo.usuarioId`) y registran costo de combustible y de transporte
+por km, con la regla combustible ≤ transporte. La base SQLite pasó a la versión 2 (ver `BaseDatos.onUpgrade`).
+Usuarios y vehículos se sincronizan por REST en ambos sentidos (`docs/API_REST.md`).
+
 ## 3. Supuestos que conviene confirmar con el docente o el cliente
 1. **Tolerancia de desviación del 10 %.** Es un valor propuesto; debería definirlo la empresa (hoy es una constante en `CalculadoraCostos`).
 2. **El costo se calcula con la distancia oficial**, no con la declarada; la declarada se usa para detectar desviaciones.
 3. **Vehículo particular:** el caso no define una compensación por kilómetro; se usa la misma fórmula con el rendimiento registrado.
-4. **Un traslado es un tramo** (por ejemplo sede → clínica, clínica → clínica, clínica → sede). El tramo debe existir en el catálogo; si no, no se puede iniciar el traslado.
+4. **Un traslado es un tramo** (por ejemplo sede → bodega, bodega → bodega, bodega → sede). El tramo debe existir en el catálogo; si no, no se puede iniciar el traslado.
 5. **Atribución a cliente:** el traslado se atribuye al cliente de destino; si el destino es la sede (regreso), al cliente de origen.
 6. **Un técnico tiene un solo traslado en curso** a la vez y un vehículo asignado.
 7. **Los técnicos no ven costos ni la distancia oficial**, para no sesgar lo que declaran.
-8. Los nombres de clientes, distancias, peajes y precio del combustible precargados son ilustrativos.
+8. **El costo del traslado usa el costo de transporte por km** (lo que cobra el vehículo); el combustible se registra aparte.
+9. Los nombres de clientes, distancias, peajes y precio del combustible precargados son ilustrativos.
 
 ## 4. Próximos pasos sugeridos
 1. Persistencia local con Room (el `RepositorioDatos` es el punto de conexión) y cola de sincronización con WorkManager.

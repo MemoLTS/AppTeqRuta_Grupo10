@@ -89,7 +89,7 @@ private fun TarjetaUsuario(
                 )
                 Text(usuario.correo, style = MaterialTheme.typography.bodyMedium)
                 Text(usuario.rol.etiqueta, style = MaterialTheme.typography.bodySmall)
-                if (usuario.rol == Rol.TECNICO) {
+                if (usuario.rol.esOperativo) {
                     Text(
                         text = "Jefe: ${nombreJefe ?: "sin asignar"}",
                         style = MaterialTheme.typography.bodySmall

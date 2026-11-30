@@ -28,9 +28,32 @@ object ValidadorCatalogo {
     // Acepta coma o punto decimal. Retorna null si no es un número válido.
     fun parsearDecimal(valor: String): Double? = valor.trim().replace(',', '.').toDoubleOrNull()
 
+    // Costo por km de combustible o de transporte: mayor a 0 y con tope
     fun validarCostoPorKm(valor: String): String? {
         val n = parsearDecimal(valor) ?: return "Ingresa un número (ej: 125,5)"
         return if (n <= 0.0 || n > 10_000.0) "Debe ser mayor a 0 y hasta $10.000 por km" else null
+    }
+
+    const val MENSAJE_COMBUSTIBLE_MAYOR =
+        "El costo de combustible por km no puede ser mayor que el costo de transporte por km"
+
+    // Regla del vehículo: combustible por km <= transporte por km (iguales sí se aceptan).
+    fun combustibleNoSuperaTransporte(combustibleKm: Double, transporteKm: Double): Boolean =
+        combustibleKm <= transporteKm
+
+    // Valida la regla sobre lo que se escribió en el formulario. Si alguno de los dos no es un número
+    // válido retorna null: ese error ya lo informa validarCostoPorKm en su propio campo.
+    fun validarCombustibleVsTransporte(combustible: String, transporte: String): String? {
+        val c = parsearDecimal(combustible) ?: return null
+        val t = parsearDecimal(transporte) ?: return null
+        return if (combustibleNoSuperaTransporte(c, t)) null else MENSAJE_COMBUSTIBLE_MAYOR
+    }
+
+    // Recargo por kg: opcional (en blanco = 0); si se escribe debe ser un número no negativo
+    fun validarCostoExtraPorKg(valor: String): String? {
+        if (valor.isBlank()) return null
+        val n = parsearDecimal(valor) ?: return "Ingresa un número válido"
+        return if (n < 0.0 || n > 100_000.0) "Debe estar entre 0 y 100.000 CLP/kg" else null
     }
 
     fun validarNombreUbicacion(valor: String): String? = when {

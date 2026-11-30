@@ -5,24 +5,40 @@ package com.example.teqruta.model
 // Un id = 0 indica un registro nuevo que aún no se guardó.
 
 enum class TipoVehiculo(val etiqueta: String) {
-    EMPRESA("De la empresa"),
-    PARTICULAR("Particular")
+    EMPRESA("Asignado por la empresa"),
+    PARTICULAR("Propio")
 }
 
+// Un vehículo pertenece a un usuario (usuarioId) y se identifica por su patente. Los usuarios son
+// independientes: no guardan datos del vehículo, es el vehículo quien apunta a su usuario.
+// Registra dos valores por kilómetro (CLP/km, admiten decimales):
+//  - costoCombustiblePorKmClp: lo que gasta en combustible por km.
+//  - costoTransportePorKmClp: lo que cobra por el transporte por km. Es la base del costo de cada
+//    traslado: distancia oficial del tramo × costo de transporte por km.
+// Regla: el costo de combustible nunca puede ser mayor que el costo de transporte.
+// El vehículo es "propio" (PARTICULAR) o "asignado por la empresa" (EMPRESA); usuarioId es el usuario al que está
+// asignado y ultimoUsuarioId, opcional, quién lo usó antes. costoExtraPorKgClp es el recargo por kg de carga.
 data class Vehiculo(
     val id: Int,
+    val usuarioId: Int,
     val patente: String,
     val descripcion: String,
     val tipo: TipoVehiculo,
-    // Costo del vehículo por kilómetro recorrido (CLP/km, admite decimales). Es la base del costo
-    // de cada traslado: distancia oficial del tramo × costo por km.
-    val costoPorKmClp: Double,
-    val activo: Boolean = true
-)
+    val costoCombustiblePorKmClp: Double,
+    val costoTransportePorKmClp: Double,
+    val activo: Boolean = true,
+    // Recargo por peso: CLP por kilogramo de carga (0 si no aplica). Se usa al cotizar un pedido.
+    val costoExtraPorKgClp: Double = 0.0,
+    // Último usuario que usó el vehículo (opcional): clave foránea a un usuario, sin importar su rol
+    val ultimoUsuarioId: Int? = null
+) {
+    // Lo que queda por km después de pagar el combustible
+    val margenPorKmClp: Double get() = costoTransportePorKmClp - costoCombustiblePorKmClp
+}
 
 enum class TipoUbicacion(val etiqueta: String) {
     SEDE("Sede"),
-    CLIENTE("Cliente (clínica / hospital / centro de diálisis)")
+    CLIENTE("Cliente (bodega / terminal / centro de acopio)")
 }
 
 data class Ubicacion(

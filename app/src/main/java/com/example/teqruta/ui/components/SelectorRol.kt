@@ -23,7 +23,8 @@ fun SelectorRol(
     onSeleccion: (Rol) -> Unit,
     error: String?,
     modifier: Modifier = Modifier,
-    habilitado: Boolean = true
+    habilitado: Boolean = true,
+    roles: List<Rol> = Rol.entries
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
@@ -32,7 +33,7 @@ fun SelectorRol(
             color = if (error != null) MaterialTheme.colorScheme.error
             else MaterialTheme.colorScheme.onSurface
         )
-        Rol.entries.forEach { rol ->
+        roles.forEach { rol ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier

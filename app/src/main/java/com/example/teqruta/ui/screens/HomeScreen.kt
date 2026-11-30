@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.teqruta.model.PanelDesempeno
+import com.example.teqruta.ui.components.GraficoDesempeno
 import com.example.teqruta.ui.theme.TeqRutaTheme
 import com.example.teqruta.ui.utils.TipoPantalla
 
@@ -47,7 +49,8 @@ fun HomeScreen(
     datos: List<DatoHome>,
     avisos: List<String>,
     acciones: List<AccionHome>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    panel: PanelDesempeno? = null
 ) {
     if (tipoPantalla == TipoPantalla.COMPACTA) {
         // Diseño vertical para teléfonos
@@ -60,7 +63,7 @@ fun HomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             PanelEncabezado(saludo)
-            PanelResumen(datos, avisos, acciones)
+            PanelResumen(datos, avisos, acciones, panel)
         }
     } else {
         // Diseño horizontal para tablets / pantallas grandes
@@ -80,7 +83,7 @@ fun HomeScreen(
                     .verticalScroll(rememberScrollState()),
                 contentAlignment = Alignment.Center
             ) {
-                PanelResumen(datos, avisos, acciones)
+                PanelResumen(datos, avisos, acciones, panel)
             }
         }
     }
@@ -130,7 +133,8 @@ private fun PanelEncabezado(saludo: String) {
 private fun PanelResumen(
     datos: List<DatoHome>,
     avisos: List<String>,
-    acciones: List<AccionHome>
+    acciones: List<AccionHome>,
+    panel: PanelDesempeno? = null
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -157,6 +161,7 @@ private fun PanelResumen(
                 }
             }
         }
+        panel?.let { GraficoDesempeno(it) }
         avisos.forEach { aviso ->
             Text(
                 text = aviso,

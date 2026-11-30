@@ -35,3 +35,32 @@
 - `feature/validacion-jefe`: `Agrega lista de traslados y validación o rechazo por el jefe`
 - `feature/reportes`: `Agrega reporte de costos por cliente, técnico y vehículo`
 - `feature/catalogos`: `Agrega mantenedores del administrador`
+
+---
+# Parcial 4 (encargo) y Parcial 5 (defensa): tablero y commits
+
+## Tarjetas adicionales de Trello (listas: Por hacer / En curso / En revisión / Finalizado)
+| Tarjeta | Responsable sugerido |
+|---|---|
+| Microservicio usuarios-vehiculos (modelo, servicio, controladores, H2) | Integrante 1 |
+| Microservicio traslados-catalogos (ubicaciones, tramos, traslados, validación entre servicios) | Integrante 2 |
+| Pruebas MockMvc de cada microservicio | cada autor de su servicio |
+| Cliente Retrofit (`*RetrofitService`, `ApiTeqRutaRetrofit`) | Integrante 1 |
+| Sincronización: catálogos y cola de eliminaciones | Integrante 2 |
+| API externa Open-Meteo: `ClimaRetrofitService`, `ClimaViewModel` y tarjeta en la UI | Integrante 2 |
+| Eliminar desde Catálogos (UI con confirmación + avisos) | Integrante 1 |
+| Pruebas unitarias con MockK y cobertura JaCoCo ≥ 80 % | Ambos |
+| Firma de la APK (`.jks`, `signingConfigs`) y capturas | Integrante 1 |
+| README (rúbrica) y guía de defensa | Ambos |
+| Ensayo de defensa y ejercicios de modificación en vivo | Ambos |
+
+## Ramas y commits sugeridos
+- `feature/ms-usuarios-vehiculos`: `Agrega microservicio de usuarios y vehículos con H2` · `Agrega pruebas MockMvc de vehículos`
+- `feature/ms-traslados-catalogos`: `Agrega microservicio de ubicaciones, tramos y traslados` · `Valida patente consultando al servicio de usuarios`
+- `feature/retrofit`: `Reemplaza el cliente HTTP por Retrofit con un RetrofitService por microservicio`
+- `feature/sync-catalogos`: `Sincroniza ubicaciones y tramos y envía eliminaciones pendientes`
+- `feature/api-clima`: `Consume Open-Meteo con Retrofit y muestra el clima del destino`
+- `feature/firma-apk`: `Configura signingConfigs y agrega keystore`
+- `test/cobertura`: `Agrega MockK y JaCoCo; sube cobertura de la lógica`
+Cada integrante debe tener commits propios en app **y** en microservicios (la rúbrica los revisa por separado); hagan *pull request*
+entre ramas para que quede evidencia de revisión.

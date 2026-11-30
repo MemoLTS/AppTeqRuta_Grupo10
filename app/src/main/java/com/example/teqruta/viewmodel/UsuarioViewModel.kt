@@ -98,6 +98,7 @@ class UsuarioViewModel(
     fun editarUsuario(actor: Usuario, id: Int): Boolean {
         if (!PoliticaAcceso.puedeGestionarUsuarios(actor)) return false
         val u = repo.usuarios.value.firstOrNull { it.id == id } ?: return false
+        if (!PoliticaAcceso.puedeAsignarRol(actor, u.rol)) return false  // solo un administrador edita administradores
         _form.value = UsuarioFormState(
             editandoId = u.id,
             nombre = u.nombre,
@@ -139,7 +140,7 @@ class UsuarioViewModel(
                 ?.let { put("clave", it) }
             ValidadorUsuario.validarRol(f.rol)?.let { put("rol", it) }
 
-            if (f.rol == Rol.TECNICO) {
+            if (f.rol?.esOperativo == true) {
                 // Un técnico necesita jefe (quien valida sus traslados).
                 val jefe = lista.firstOrNull { it.id == f.jefeId }
                 if (jefe == null || jefe.rol != Rol.JEFE_SERVICIO ||
@@ -166,7 +167,11 @@ class UsuarioViewModel(
         if (!PoliticaAcceso.puedeGestionarUsuarios(actor)) return false
         val f = _form.value
         val rol = f.rol ?: return false
-        val esTecnico = rol == Rol.TECNICO
+        if (!PoliticaAcceso.puedeAsignarRol(actor, rol)) {
+            _form.value = f.copy(errores = f.errores + ("rol" to "Solo un administrador puede registrar administradores"))
+            return false
+        }
+        val esTecnico = rol.esOperativo
 
         if (f.editandoId == null) {
             val salt = HashContrasena.generarSalt()
@@ -193,7 +198,7 @@ class UsuarioViewModel(
                 val nuevaSalt = HashContrasena.generarSalt()
                 nuevaSalt to HashContrasena.hash(f.clave, nuevaSalt)
             }
-            val tecnicoFinal = rolFinal == Rol.TECNICO
+            val tecnicoFinal = rolFinal.esOperativo
             repo.guardarUsuario(
                 existente.copy(
                     nombre = f.nombre.trim(),

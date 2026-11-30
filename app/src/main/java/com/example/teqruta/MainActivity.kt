@@ -17,7 +17,9 @@ import com.example.teqruta.navigation.NavigationEvent
 import com.example.teqruta.ui.theme.TeqRutaTheme
 import com.example.teqruta.ui.utils.toTipoPantalla
 import com.example.teqruta.viewmodel.CatalogoViewModel
+import com.example.teqruta.viewmodel.ClimaViewModel
 import com.example.teqruta.viewmodel.MainViewModel
+import com.example.teqruta.viewmodel.SincronizacionViewModel
 import com.example.teqruta.viewmodel.TrasladoViewModel
 import com.example.teqruta.viewmodel.UsuarioViewModel
 import kotlinx.coroutines.flow.collectLatest
@@ -38,6 +40,8 @@ class MainActivity : ComponentActivity() {
                     val usuarioViewModel: UsuarioViewModel = viewModel()
                     val trasladoViewModel: TrasladoViewModel = viewModel()
                     val catalogoViewModel: CatalogoViewModel = viewModel()
+                    val climaViewModel: ClimaViewModel = viewModel()
+                    val sincronizacionViewModel: SincronizacionViewModel = viewModel()
                     val navController = rememberNavController()
 
                     // Tamaño de pantalla actual (para el diseño adaptable)
@@ -67,7 +71,9 @@ class MainActivity : ComponentActivity() {
                         mainViewModel = mainViewModel,
                         usuarioViewModel = usuarioViewModel,
                         trasladoViewModel = trasladoViewModel,
+                        climaViewModel = climaViewModel,
                         catalogoViewModel = catalogoViewModel,
+                        sincronizacionViewModel = sincronizacionViewModel,
                         tipoPantalla = tipoPantalla
                     )
                 }

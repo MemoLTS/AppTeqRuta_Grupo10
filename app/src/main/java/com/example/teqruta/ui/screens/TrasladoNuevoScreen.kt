@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +26,7 @@ import com.example.teqruta.model.Usuario
 import com.example.teqruta.model.ValidadorCatalogo
 import com.example.teqruta.ui.components.CampoFormulario
 import com.example.teqruta.ui.components.SelectorDesplegable
+import com.example.teqruta.viewmodel.ClimaViewModel
 import com.example.teqruta.viewmodel.DatosTraslados
 import com.example.teqruta.viewmodel.TrasladoViewModel
 
@@ -37,7 +39,8 @@ fun TrasladoNuevoScreen(
     usuario: Usuario,
     datos: DatosTraslados,
     onIniciado: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    climaViewModel: ClimaViewModel? = null
 ) {
     val estado by viewModel.nuevo.collectAsState()
     val patente = ValidadorCatalogo.normalizarPatente(estado.patente)
@@ -46,6 +49,10 @@ fun TrasladoNuevoScreen(
     val origen = datos.ubicacionesPorId[estado.origenId]
     val destino = datos.ubicacionesPorId[estado.destinoId]
     val tramoRegistrado = viewModel.tramoOficial(estado.origenId, estado.destinoId) != null
+    val estadoClima = climaViewModel?.estado?.collectAsState()?.value
+
+    // Clima del destino (API externa Open-Meteo): se pide al elegir el destino
+    LaunchedEffect(destino?.ciudad) { climaViewModel?.cargar(destino?.ciudad.orEmpty()) }
 
     Column(
         modifier = modifier
@@ -116,6 +123,24 @@ fun TrasladoNuevoScreen(
                 color = if (tramoRegistrado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                 modifier = Modifier.fillMaxWidth()
             )
+        }
+
+        // Tarjeta del clima: si la API externa falla simplemente no aparece, el traslado se puede iniciar igual
+        if (estadoClima?.cargando == true) {
+            Text("Consultando el clima de ${destino?.ciudad}…", style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth())
+        }
+        estadoClima?.clima?.let { c ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Clima en ${c.ciudad}", style = MaterialTheme.typography.labelLarge)
+                    Text("${c.descripcion} · ${"%.1f".format(c.temperaturaC)} °C · viento ${"%.0f".format(c.vientoKmh)} km/h",
+                        style = MaterialTheme.typography.bodyLarge)
+                    if (c.advertencia) {
+                        Text("Posibles demoras en la ruta por el clima.", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
         }
 
         if (estado.errores["general"] != null) {

@@ -106,7 +106,7 @@ class TrasladoViewModel(
             errores["general"] = "Ya tienes un traslado en curso. Finalízalo antes de iniciar otro."
         }
 
-        // El vehículo se identifica por la patente y debe estar registrado y activo
+        // El vehículo se identifica por la patente: debe estar registrado, activo y ser del técnico
         val patente = ValidadorCatalogo.normalizarPatente(f.patente)
         val vehiculo = repo.vehiculoPorPatente(patente)
         val errorPatente = ValidadorCatalogo.validarPatente(f.patente)
@@ -114,6 +114,8 @@ class TrasladoViewModel(
                 vehiculo == null ->
                     "No hay un vehículo registrado con esta patente. Pide al administrador que lo registre."
                 !vehiculo.activo -> "El vehículo con esta patente está desactivado."
+                // Cada vehículo pertenece a un usuario: un técnico solo registra traslados con los suyos
+                !PoliticaAcceso.esVehiculoDe(actor, vehiculo) -> "Este vehículo está asociado a otro usuario. Usa uno de tus vehículos."
                 else -> null
             }
         if (errorPatente != null) errores["patente"] = errorPatente

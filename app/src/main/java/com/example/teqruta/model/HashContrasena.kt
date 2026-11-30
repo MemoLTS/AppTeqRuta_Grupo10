@@ -30,11 +30,15 @@ object HashContrasena {
     }
 
     // Comparación en tiempo constante para no filtrar información por tiempos de respuesta.
-    fun verificar(clave: String, salt: String, hashEsperado: String): Boolean =
-        MessageDigest.isEqual(
+    // Un usuario recibido del servidor sin clave tiene sal y hash vacíos: no puede iniciar sesión
+    // (y PBKDF2 no admite una sal vacía, así que ni siquiera se calcula el hash).
+    fun verificar(clave: String, salt: String, hashEsperado: String): Boolean {
+        if (salt.isEmpty() || hashEsperado.isEmpty()) return false
+        return MessageDigest.isEqual(
             hash(clave, salt).toByteArray(Charsets.UTF_8),
             hashEsperado.toByteArray(Charsets.UTF_8)
         )
+    }
 
     private fun ByteArray.aHex(): String =
         joinToString("") { "%02x".format(it.toInt() and 0xFF) }

@@ -11,11 +11,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
@@ -24,11 +26,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,8 +41,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.teqruta.model.Rol
 import com.example.teqruta.model.TipoUbicacion
 import com.example.teqruta.model.TipoVehiculo
+import com.example.teqruta.model.PoliticaAcceso
 import com.example.teqruta.model.Usuario
 import com.example.teqruta.ui.components.CampoFormulario
 import com.example.teqruta.ui.components.DialogoFormulario
@@ -47,8 +54,9 @@ import com.example.teqruta.viewmodel.CatalogoViewModel
 
 private val PESTANAS = listOf("Vehículos", "Ubicaciones", "Tramos")
 
-// Apartado del administrador: mantiene vehículos (con su patente y costo por km), ubicaciones
-// (sede y clientes) y tramos con su distancia y peaje. Los registros no se borran: se desactivan.
+// Apartado del administrador (jefes y gerencia solo ven vehículos): mantiene vehículos (usuario dueño, patente y costos por km), ubicaciones
+// (sede y clientes) y tramos con su distancia y peaje. Se pueden editar, desactivar o eliminar; al eliminar,
+// la próxima sincronización envía el DELETE al microservicio (no se puede eliminar lo que está en uso).
 @Composable
 fun CatalogosScreen(
     viewModel: CatalogoViewModel,
@@ -56,10 +64,24 @@ fun CatalogosScreen(
     modifier: Modifier = Modifier
 ) {
     var pestana by rememberSaveable { mutableIntStateOf(0) }
+    val aviso by viewModel.aviso.collectAsState()
+
+    aviso?.let { texto ->
+        AlertDialog(
+            onDismissRequest = viewModel::cerrarAviso,
+            title = { Text("No se pudo eliminar") },
+            text = { Text(texto) },
+            confirmButton = { TextButton(onClick = viewModel::cerrarAviso) { Text("Entendido") } }
+        )
+    }
+
+    // Solo el administrador ve ubicaciones y tramos; jefes y gerencia solo registran vehículos
+    val soloVehiculos = !PoliticaAcceso.puedeGestionarCatalogos(actor)
+    val pestanas = if (soloVehiculos) PESTANAS.take(1) else PESTANAS
 
     Column(modifier = modifier.fillMaxSize()) {
-        TabRow(selectedTabIndex = pestana) {
-            PESTANAS.forEachIndexed { indice, titulo ->
+        TabRow(selectedTabIndex = if (soloVehiculos) 0 else pestana) {
+            pestanas.forEachIndexed { indice, titulo ->
                 Tab(
                     selected = pestana == indice,
                     onClick = { pestana = indice },
@@ -67,7 +89,7 @@ fun CatalogosScreen(
                 )
             }
         }
-        when (pestana) {
+        when (if (soloVehiculos) 0 else pestana) {
             0 -> PestanaVehiculos(viewModel, actor)
             1 -> PestanaUbicaciones(viewModel, actor)
             else -> PestanaTramos(viewModel, actor)
@@ -110,8 +132,22 @@ private fun TarjetaCatalogo(
     titulo: String,
     detalle: String,
     desactivado: Boolean,
-    onEditar: () -> Unit
+    onEditar: () -> Unit,
+    onEliminar: () -> Unit,
+    puedeEliminar: Boolean = true
 ) {
+    var confirmando by remember { mutableStateOf(false) }
+    if (confirmando) {
+        AlertDialog(
+            onDismissRequest = { confirmando = false },
+            title = { Text("¿Eliminar?") },
+            text = { Text("Se eliminará \"$titulo\". Esta acción también se enviará al servidor.") },
+            confirmButton = {
+                TextButton(onClick = { confirmando = false; onEliminar() }) { Text("Eliminar") }
+            },
+            dismissButton = { TextButton(onClick = { confirmando = false }) { Text("Cancelar") } }
+        )
+    }
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -132,6 +168,11 @@ private fun TarjetaCatalogo(
             }
             IconButton(onClick = onEditar) {
                 Icon(Icons.Default.Edit, contentDescription = "Editar")
+            }
+            if (puedeEliminar) {
+                IconButton(onClick = { confirmando = true }) {
+                    Icon(Icons.Default.Delete, contentDescription = "Eliminar", tint = MaterialTheme.colorScheme.error)
+                }
             }
         }
     }
@@ -154,6 +195,7 @@ private fun FilaActivo(activo: Boolean, onCambio: (Boolean) -> Unit, error: Stri
 @Composable
 private fun PestanaVehiculos(viewModel: CatalogoViewModel, actor: Usuario) {
     val vehiculos by viewModel.vehiculos.collectAsState()
+    val usuarios by viewModel.usuarios.collectAsState()
     val form by viewModel.vehiculoForm.collectAsState()
 
     ListaCatalogo(
@@ -164,9 +206,15 @@ private fun PestanaVehiculos(viewModel: CatalogoViewModel, actor: Usuario) {
     ) { v ->
         TarjetaCatalogo(
             titulo = "${v.patente} · ${v.descripcion}",
-            detalle = "${v.tipo.etiqueta} · ${Formato.clpPorKm(v.costoPorKmClp)}",
+            detalle = "Usuario: ${usuarios.firstOrNull { it.id == v.usuarioId }?.nombre ?: "sin asignar"} · " +
+                "${v.tipo.etiqueta}\nCombustible ${Formato.clpPorKm(v.costoCombustiblePorKmClp)} · " +
+                "Transporte ${Formato.clpPorKm(v.costoTransportePorKmClp)}\n" +
+                "Extra por peso ${Formato.clp(v.costoExtraPorKgClp.toInt())}/kg · Último usuario: " +
+                (usuarios.firstOrNull { it.id == v.ultimoUsuarioId }?.nombre ?: "—"),
             desactivado = !v.activo,
-            onEditar = { viewModel.editarVehiculo(actor, v.id) }
+            onEditar = { viewModel.editarVehiculo(actor, v.id) },
+            onEliminar = { viewModel.eliminarVehiculo(actor, v.id) },
+            puedeEliminar = PoliticaAcceso.puedeGestionarCatalogos(actor)
         )
     }
 
@@ -176,6 +224,16 @@ private fun PestanaVehiculos(viewModel: CatalogoViewModel, actor: Usuario) {
             onGuardar = { viewModel.guardarVehiculo(actor) },
             onCancelar = viewModel::cerrarVehiculo
         ) {
+            // Solo los técnicos (activos, o el dueño actual) pueden tener vehículos
+            val tecnicos = usuarios.filter { it.rol.esOperativo && (it.activo || it.id == f.usuarioId) }
+            SelectorDesplegable(
+                etiqueta = "Usuario (dueño del vehículo)",
+                opciones = tecnicos,
+                seleccionada = tecnicos.firstOrNull { it.id == f.usuarioId },
+                textoDe = { it.nombre },
+                onSeleccion = { u -> viewModel.cambiarVehiculo("usuario") { it.copy(usuarioId = u.id) } },
+                error = f.errores["usuario"]
+            )
             CampoFormulario(
                 valor = f.patente,
                 onValorChange = viewModel::onPatenteVehiculoChange,
@@ -200,13 +258,43 @@ private fun PestanaVehiculos(viewModel: CatalogoViewModel, actor: Usuario) {
                 error = null
             )
             CampoFormulario(
-                valor = f.costoPorKm,
-                onValorChange = { valor -> viewModel.cambiarVehiculo("costoPorKm") { it.copy(costoPorKm = valor) } },
-                etiqueta = "Costo por kilómetro (CLP/km)",
+                valor = f.costoCombustiblePorKm,
+                onValorChange = viewModel::onCostoCombustibleChange,
+                etiqueta = "Costo de combustible por km (CLP/km)",
                 iconoInicial = Icons.Default.Info,
-                error = f.errores["costoPorKm"],
+                error = f.errores["costoCombustible"],
                 tipoTeclado = KeyboardType.Decimal
             )
+            CampoFormulario(
+                valor = f.costoTransportePorKm,
+                onValorChange = viewModel::onCostoTransporteChange,
+                etiqueta = "Costo de transporte por km (CLP/km)",
+                iconoInicial = Icons.Default.Info,
+                error = f.errores["costoTransporte"],
+                tipoTeclado = KeyboardType.Decimal
+            )
+            CampoFormulario(
+                valor = f.costoExtraPorKg,
+                onValorChange = { valor -> viewModel.cambiarVehiculo("costoExtra") { it.copy(costoExtraPorKg = valor) } },
+                etiqueta = "Costo extra por peso (CLP/kg, opcional)",
+                iconoInicial = Icons.Default.Info,
+                error = f.errores["costoExtra"],
+                tipoTeclado = KeyboardType.Decimal
+            )
+            // Último usuario que usó el vehículo: opcional, cualquier usuario
+            SelectorDesplegable(
+                etiqueta = "Último usuario que lo usó (opcional)",
+                opciones = usuarios,
+                seleccionada = usuarios.firstOrNull { it.id == f.ultimoUsuarioId },
+                textoDe = { it.nombre },
+                onSeleccion = { u -> viewModel.cambiarVehiculo("ultimoUsuario") { it.copy(ultimoUsuarioId = u.id) } },
+                error = f.errores["ultimoUsuario"]
+            )
+            if (f.ultimoUsuarioId != null) {
+                TextButton(onClick = { viewModel.cambiarVehiculo("ultimoUsuario") { it.copy(ultimoUsuarioId = null) } }) {
+                    Text("Quitar último usuario")
+                }
+            }
             if (f.id != 0) {
                 FilaActivo(
                     activo = f.activo,
@@ -235,7 +323,8 @@ private fun PestanaUbicaciones(viewModel: CatalogoViewModel, actor: Usuario) {
             titulo = u.nombre,
             detalle = "${u.ciudad} · ${if (u.tipo == TipoUbicacion.SEDE) "Sede" else "Cliente"}",
             desactivado = !u.activa,
-            onEditar = { viewModel.editarUbicacion(actor, u.id) }
+            onEditar = { viewModel.editarUbicacion(actor, u.id) },
+            onEliminar = { viewModel.eliminarUbicacion(actor, u.id) }
         )
     }
 
@@ -304,7 +393,8 @@ private fun PestanaTramos(viewModel: CatalogoViewModel, actor: Usuario) {
             titulo = "${porId[t.origenId]?.nombre ?: "?"} ↔ ${porId[t.destinoId]?.nombre ?: "?"}",
             detalle = "${Formato.km(t.distanciaKm)} · peajes ${Formato.clp(t.peajeClp)}",
             desactivado = !t.activo,
-            onEditar = { viewModel.editarTramo(actor, t.id) }
+            onEditar = { viewModel.editarTramo(actor, t.id) },
+            onEliminar = { viewModel.eliminarTramo(actor, t.id) }
         )
     }
 

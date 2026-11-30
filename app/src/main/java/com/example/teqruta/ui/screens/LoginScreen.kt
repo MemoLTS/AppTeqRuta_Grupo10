@@ -71,7 +71,7 @@ fun LoginScreen(
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.primary
             )
-            Text("Control de traslados en terreno · TeqMed", style = MaterialTheme.typography.bodyLarge)
+            Text("Control de traslados en terreno · TeqRuta", style = MaterialTheme.typography.bodyLarge)
 
             CampoFormulario(
                 valor = estado.correo,

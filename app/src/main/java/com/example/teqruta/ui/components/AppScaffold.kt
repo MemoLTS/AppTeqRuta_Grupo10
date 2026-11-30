@@ -64,17 +64,18 @@ fun AppScaffold(
             add(
                 ItemMenu(
                     Screen.Traslados,
-                    if (usuario.rol == Rol.TECNICO) "Mis traslados" else "Traslados",
+                    if (usuario.rol.esOperativo) "Mis traslados" else "Traslados",
                     Icons.AutoMirrored.Filled.List,
                     setOf(Screen.Traslados.route)
                 )
             )
         }
+        add(ItemMenu(Screen.Cotizador, "Cotizar", Icons.Default.Info, setOf(Screen.Cotizador.route)))
         if (PoliticaAcceso.puedeVerReportes(usuario)) {
             add(ItemMenu(Screen.Reportes, "Costos", Icons.Default.Info, setOf(Screen.Reportes.route)))
         }
-        if (PoliticaAcceso.puedeGestionarCatalogos(usuario)) {
-            add(ItemMenu(Screen.Catalogos, "Catálogos", Icons.Default.Settings, setOf(Screen.Catalogos.route)))
+        if (PoliticaAcceso.puedeGestionarVehiculos(usuario)) {
+            add(ItemMenu(Screen.Catalogos, if (PoliticaAcceso.puedeGestionarCatalogos(usuario)) "Catálogos" else "Vehículos", Icons.Default.Settings, setOf(Screen.Catalogos.route)))
         }
         if (PoliticaAcceso.puedeGestionarUsuarios(usuario)) {
             add(

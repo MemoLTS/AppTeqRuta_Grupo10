@@ -17,7 +17,11 @@ import kotlinx.coroutines.flow.update
 // refleja en los flujos que observan las pantallas. Aquí solo se guardan y consultan datos:
 // los permisos y validaciones viven en PoliticaAcceso y en los ViewModels. El cálculo de costos
 // pasa siempre por finalizarTraslado, de modo que existe un único punto donde se calcula un monto.
-class RepositorioDatos(private val bd: BaseDatos) {
+class RepositorioDatos(
+    private val bd: Persistencia,
+    // Eliminaciones que el servidor aún no conoce (ver ColaEliminaciones)
+    private val cola: ColaEliminaciones = ColaEliminacionesMemoria()
+) {
 
     private val _usuarios = MutableStateFlow(bd.leerUsuarios())
     private val _vehiculos = MutableStateFlow(bd.leerVehiculos())
@@ -64,6 +68,48 @@ class RepositorioDatos(private val bd: BaseDatos) {
 
     fun guardarTramo(t: Tramo): Tramo =
         _tramos.guardar(t, { it.id }, { x, id -> x.copy(id = id) }, bd::guardarTramo)
+
+    // ---------- Eliminación ----------
+    // Cada función retorna null si eliminó el registro, o el motivo por el que no se puede. Lo eliminado se
+    // anota en la cola para avisárselo al servidor en la próxima sincronización.
+
+    fun eliminarVehiculo(id: Int): String? {
+        val v = _vehiculos.value.firstOrNull { it.id == id } ?: return "El vehículo ya no existe"
+        // Los traslados guardan la patente del vehículo: borrarlo dejaría traslados sin vehículo
+        if (_traslados.value.any { it.patente == v.patente }) {
+            return "El vehículo ${v.patente} tiene traslados registrados. Desactívalo en vez de eliminarlo."
+        }
+        bd.eliminarVehiculo(id)
+        _vehiculos.update { lista -> lista.filter { it.id != id } }
+        cola.agregar("vehiculo:$id")
+        return null
+    }
+
+    fun eliminarUbicacion(id: Int): String? {
+        val u = _ubicaciones.value.firstOrNull { it.id == id } ?: return "La ubicación ya no existe"
+        if (_tramos.value.any { it.origenId == id || it.destinoId == id } ||
+            _traslados.value.any { it.origenId == id || it.destinoId == id }
+        ) {
+            return "La ubicación ${u.nombre} está en uso por tramos o traslados. Desactívala en vez de eliminarla."
+        }
+        bd.eliminarUbicacion(id)
+        _ubicaciones.update { lista -> lista.filter { it.id != id } }
+        cola.agregar("ubicacion:$id")
+        return null
+    }
+
+    fun eliminarTramo(id: Int): String? {
+        if (_tramos.value.none { it.id == id }) return "El tramo ya no existe"
+        bd.eliminarTramo(id)
+        _tramos.update { lista -> lista.filter { it.id != id } }
+        cola.agregar("tramo:$id")
+        return null
+    }
+
+    // Claves "tipo:id" de lo eliminado en el teléfono que falta avisar al servidor
+    fun eliminacionesPendientes(): Set<String> = cola.pendientes()
+
+    fun eliminacionResuelta(clave: String) = cola.quitar(clave)
 
     // Un vehículo se identifica por su patente (única), siempre en mayúsculas.
     fun vehiculoPorPatente(patente: String): Vehiculo? =

@@ -31,11 +31,17 @@ data class UsuarioFormState(
 
 data class VehiculoForm(
     val id: Int = 0,
+    // Usuario (técnico) al que pertenece el vehículo
+    val usuarioId: Int? = null,
     val patente: String = "",
     val descripcion: String = "",
     val tipo: TipoVehiculo = TipoVehiculo.EMPRESA,
-    val costoPorKm: String = "",
+    val costoCombustiblePorKm: String = "",
+    val costoTransportePorKm: String = "",
     val activo: Boolean = true,
+    // Recargo por kg de carga (en blanco = 0) y último usuario que usó el vehículo (opcional)
+    val costoExtraPorKg: String = "",
+    val ultimoUsuarioId: Int? = null,
     val errores: Map<String, String> = emptyMap()
 )
 

@@ -16,6 +16,8 @@ sealed class Screen(val route: String) {
     data object Reportes : Screen("reportes_page")
     // Administrador: vehículos, ubicaciones y tramos
     data object Catalogos : Screen("catalogos_page")
+    // Cotizador de pedidos: costo según vehículo, kilometraje y peso
+    data object Cotizador : Screen("cotizador_page")
     // Administrador: usuarios
     data object Usuarios : Screen("usuarios_page")
     data object UsuarioForm : Screen("usuario_form_page")

@@ -210,7 +210,7 @@ private fun TarjetaTraslado(
                 )
                 Text(
                     text = "Distancia ${Formato.clp(calculo.costoDistanciaClp)} " +
-                        "(${Formato.clpPorKm(calculo.costoPorKmClp)}) + peajes ${Formato.clp(calculo.peajeClp)}",
+                        "(transporte ${Formato.clpPorKm(calculo.costoPorKmClp)}) + peajes ${Formato.clp(calculo.peajeClp)}",
                     style = MaterialTheme.typography.bodySmall
                 )
                 if (calculo.hayDesviacion) {

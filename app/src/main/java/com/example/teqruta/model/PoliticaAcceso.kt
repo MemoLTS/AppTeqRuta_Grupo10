@@ -20,6 +20,12 @@ object PoliticaAcceso {
     fun puedeValidar(u: Usuario) = Permiso.VALIDAR_TRASLADOS in permisos(u)
     fun puedeGestionarCatalogos(u: Usuario) = Permiso.GESTIONAR_CATALOGOS in permisos(u)
     fun puedeGestionarUsuarios(u: Usuario) = Permiso.GESTIONAR_USUARIOS in permisos(u)
+    // Registrar y editar vehículos: jefes de servicio, gerencia y administrador
+    fun puedeGestionarVehiculos(u: Usuario) = Permiso.GESTIONAR_VEHICULOS in permisos(u)
+    // Gráfico de desempeño y disponibilidad de vehículos: jefes, gerencia y administrador
+    fun puedeVerPanelDesempeno(u: Usuario) = Permiso.VER_PANEL_DESEMPENO in permisos(u)
+    // Solo un administrador crea o modifica cuentas de administrador (evita que otro perfil se dé más poder)
+    fun puedeAsignarRol(actor: Usuario, rol: Rol) = puedeGestionarUsuarios(actor) && (rol != Rol.ADMINISTRADOR || actor.rol == Rol.ADMINISTRADOR)
 
     // "tecnico" es el dueño del traslado; se necesita para saber si pertenece al equipo del jefe.
     fun puedeVerTraslado(actor: Usuario, traslado: Traslado, tecnico: Usuario?): Boolean {
@@ -39,6 +45,9 @@ object PoliticaAcceso {
         puedeValidar(actor) &&
             traslado.estado == EstadoTraslado.PENDIENTE_VALIDACION &&
             tecnico?.jefeId == actor.id
+
+    // Un vehículo pertenece a un usuario (Vehiculo.usuarioId): solo su dueño lo usa en sus traslados.
+    fun esVehiculoDe(actor: Usuario, vehiculo: Vehiculo): Boolean = vehiculo.usuarioId == actor.id
 
     // Solo el propio técnico finaliza su traslado en curso.
     fun puedeFinalizarTraslado(actor: Usuario, traslado: Traslado): Boolean =

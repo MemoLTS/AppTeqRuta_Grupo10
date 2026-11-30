@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.teqruta.model.PoliticaAcceso
 import com.example.teqruta.model.Rol
 import com.example.teqruta.model.Usuario
 import com.example.teqruta.ui.components.CampoFormulario
@@ -104,10 +105,11 @@ fun UsuarioFormScreen(
             seleccionado = estado.rol,
             onSeleccion = viewModel::onRolChange,
             error = estado.errores["rol"],
-            habilitado = !esUnoMismo
+            habilitado = !esUnoMismo,
+            roles = Rol.entries.filter { PoliticaAcceso.puedeAsignarRol(actor, it) }
         )
 
-        if (estado.rol == Rol.TECNICO) {
+        if (estado.rol?.esOperativo == true) {
             SelectorDesplegable(
                 etiqueta = "Jefe de servicio (valida sus traslados)",
                 opciones = jefes,

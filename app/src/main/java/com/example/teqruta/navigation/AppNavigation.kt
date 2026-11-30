@@ -18,6 +18,10 @@ import com.example.teqruta.ui.components.AppScaffold
 import com.example.teqruta.ui.components.MensajeCentrado
 import com.example.teqruta.ui.screens.AccionHome
 import com.example.teqruta.ui.screens.CatalogosScreen
+import com.example.teqruta.model.PanelDesempeno
+import com.example.teqruta.ui.screens.CotizadorScreen
+import com.example.teqruta.viewmodel.CotizadorViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.teqruta.ui.screens.DatoHome
 import com.example.teqruta.ui.screens.HomeScreen
 import com.example.teqruta.ui.screens.LoginScreen
@@ -31,6 +35,8 @@ import com.example.teqruta.ui.utils.Formato
 import com.example.teqruta.ui.utils.TipoPantalla
 import com.example.teqruta.viewmodel.CatalogoViewModel
 import com.example.teqruta.viewmodel.MainViewModel
+import com.example.teqruta.viewmodel.SincronizacionViewModel
+import com.example.teqruta.viewmodel.ClimaViewModel
 import com.example.teqruta.viewmodel.TrasladoViewModel
 import com.example.teqruta.viewmodel.UsuarioViewModel
 
@@ -43,7 +49,9 @@ fun AppNavigation(
     mainViewModel: MainViewModel,
     usuarioViewModel: UsuarioViewModel,
     trasladoViewModel: TrasladoViewModel,
+    climaViewModel: ClimaViewModel,
     catalogoViewModel: CatalogoViewModel,
+    sincronizacionViewModel: SincronizacionViewModel,
     tipoPantalla: TipoPantalla
 ) {
     // Ruta actual, para marcar la pestaña seleccionada en el menú inferior
@@ -51,6 +59,7 @@ fun AppNavigation(
 
     val usuarioActual by usuarioViewModel.usuarioActual.collectAsState()
     val datos by trasladoViewModel.datos.collectAsState()
+    val estadoSync by sincronizacionViewModel.estado.collectAsState()
 
     // Si no hay sesión (se cerró, o la app se restauró sin ella) se vuelve al login
     val haySesion = usuarioActual != null
@@ -130,7 +139,7 @@ fun AppNavigation(
             val acciones = mutableListOf<AccionHome>()
 
             when (usuario.rol) {
-                Rol.TECNICO -> {
+                Rol.TECNICO, Rol.CONDUCTOR -> {
                     val enCurso = trasladoViewModel.trasladoEnCurso(usuario)
                     if (enCurso != null) {
                         val origen = datos.ubicacionesPorId[enCurso.origenId]?.nombre ?: "Origen"
@@ -177,6 +186,16 @@ fun AppNavigation(
                 }
             }
 
+            // Sincronización con el servidor (REST): disponible para todos los perfiles
+            estadoSync.mensaje?.let { mensaje ->
+                if (estadoSync.esError) avisos += mensaje else datosHome += DatoHome("Sincronización", mensaje)
+            }
+            acciones += AccionHome("Cotizar pedido", false) { mainViewModel.navigateTo(Screen.Cotizador) }
+            acciones += AccionHome(
+                texto = if (estadoSync.enCurso) "Sincronizando…" else "Sincronizar con el servidor",
+                principal = false
+            ) { sincronizacionViewModel.sincronizar() }
+
             Pantalla(titulo = "TeqRuta", usuario = usuario, mostrarVolver = false) { padding ->
                 HomeScreen(
                     tipoPantalla = tipoPantalla,
@@ -184,7 +203,8 @@ fun AppNavigation(
                     datos = datosHome,
                     avisos = avisos,
                     acciones = acciones,
-                    modifier = Modifier.padding(padding)
+                    modifier = Modifier.padding(padding),
+                    panel = PanelDesempeno.calcular(usuario, datos.traslados, datos.usuarios, datos.vehiculos)
                 )
             }
         }
@@ -195,6 +215,7 @@ fun AppNavigation(
                 if (PoliticaAcceso.puedeRegistrarTraslados(usuario)) {
                     TrasladoNuevoScreen(
                         viewModel = trasladoViewModel,
+                        climaViewModel = climaViewModel,
                         usuario = usuario,
                         datos = datos,
                         onIniciado = {
@@ -230,7 +251,7 @@ fun AppNavigation(
         composable(Screen.Traslados.route) {
             val usuario = usuarioActual ?: return@composable
             Pantalla(
-                titulo = if (usuario.rol == Rol.TECNICO) "Mis traslados" else "Traslados",
+                titulo = if (usuario.rol.esOperativo) "Mis traslados" else "Traslados",
                 usuario = usuario
             ) { padding ->
                 if (PoliticaAcceso.puedeVerTraslados(usuario)) {
@@ -257,10 +278,18 @@ fun AppNavigation(
             }
         }
 
+        composable(Screen.Cotizador.route) {
+            val usuario = usuarioActual ?: return@composable
+            val cotizadorViewModel: CotizadorViewModel = viewModel()
+            Pantalla(titulo = "Cotizar pedido", usuario = usuario) { padding ->
+                CotizadorScreen(viewModel = cotizadorViewModel, usuario = usuario, modifier = Modifier.padding(padding))
+            }
+        }
+
         composable(Screen.Catalogos.route) {
             val usuario = usuarioActual ?: return@composable
             Pantalla(titulo = "Catálogos", usuario = usuario) { padding ->
-                if (PoliticaAcceso.puedeGestionarCatalogos(usuario)) {
+                if (PoliticaAcceso.puedeGestionarVehiculos(usuario)) {
                     CatalogosScreen(
                         viewModel = catalogoViewModel,
                         actor = usuario,

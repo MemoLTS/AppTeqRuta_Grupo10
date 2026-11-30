@@ -8,14 +8,15 @@ enum class EstadoTraslado(val etiqueta: String) {
 }
 
 // Registro auditable del cálculo de costo de un traslado: guarda los datos de entrada
-// (distancia oficial, costo por km del vehículo, peaje) y los resultados, para poder reconstruir
+// (distancia oficial, costo de transporte por km del vehículo, peaje) y los resultados, para poder reconstruir
 // y verificar cómo se obtuvo el monto aunque después cambien el tramo o el costo por km.
 data class CalculoCosto(
     val distanciaOficialKm: Double,
     // Distancia (km, con decimales) que declaró el técnico al finalizar
     val distanciaDeclaradaKm: Double,
+    // Costo de transporte por km del vehículo (costoTransportePorKmClp) usado en el cálculo
     val costoPorKmClp: Double,
-    // distancia oficial × costo por km
+    // distancia oficial × costo de transporte por km
     val costoDistanciaClp: Int,
     val peajeClp: Int,
     val costoTotalClp: Int,
@@ -25,7 +26,7 @@ data class CalculoCosto(
     val calculadoMs: Long
 )
 
-// Un traslado es una orden de un tramo recorrido por un técnico (por ejemplo sede → clínica).
+// Un traslado es una orden de un tramo recorrido por un técnico (por ejemplo sede → bodega).
 // El vehículo se asocia por su patente (los vehículos se registran aparte).
 // distanciaKm es la distancia declarada por el técnico (con decimales) y gastoVehiculoClp es el
 // gasto del vehículo en pesos, opcional.

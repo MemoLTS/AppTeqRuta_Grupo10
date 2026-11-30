@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import com.example.teqruta.data.AppContainer
 import com.example.teqruta.data.RepositorioDatos
 import com.example.teqruta.model.PoliticaAcceso
+import com.example.teqruta.model.Rol
 import com.example.teqruta.model.Tramo
 import com.example.teqruta.model.TramoForm
 import com.example.teqruta.model.Ubicacion
@@ -19,7 +20,7 @@ import kotlinx.coroutines.flow.update
 
 // ViewModel del administrador: mantiene vehículos, ubicaciones y tramos.
 // Cada formulario se abre en un diálogo: su estado es null mientras está cerrado.
-// Todas las operaciones verifican el permiso GESTIONAR_CATALOGOS.
+// Registrar/editar vehículos exige GESTIONAR_VEHICULOS; ubicaciones, tramos y eliminar exigen GESTIONAR_CATALOGOS.
 class CatalogoViewModel(
     private val repo: RepositorioDatos = AppContainer.repositorio,
     private val reloj: () -> Long = { System.currentTimeMillis() }
@@ -36,21 +37,38 @@ class CatalogoViewModel(
     val vehiculoForm: StateFlow<VehiculoForm?> = _vehiculoForm.asStateFlow()
 
     fun nuevoVehiculo(actor: Usuario) {
-        if (PoliticaAcceso.puedeGestionarCatalogos(actor)) _vehiculoForm.value = VehiculoForm()
+        if (PoliticaAcceso.puedeGestionarVehiculos(actor)) _vehiculoForm.value = VehiculoForm()
     }
 
     fun editarVehiculo(actor: Usuario, id: Int) {
-        if (!PoliticaAcceso.puedeGestionarCatalogos(actor)) return
+        if (!PoliticaAcceso.puedeGestionarVehiculos(actor)) return
         val v = repo.vehiculos.value.firstOrNull { it.id == id } ?: return
         _vehiculoForm.value = VehiculoForm(
-            id = v.id, patente = v.patente, descripcion = v.descripcion, tipo = v.tipo,
-            costoPorKm = v.costoPorKmClp.toString(), activo = v.activo
+            id = v.id, usuarioId = v.usuarioId, patente = v.patente, descripcion = v.descripcion, tipo = v.tipo,
+            costoCombustiblePorKm = v.costoCombustiblePorKmClp.toString(),
+            costoTransportePorKm = v.costoTransportePorKmClp.toString(),
+            activo = v.activo,
+            costoExtraPorKg = if (v.costoExtraPorKgClp == 0.0) "" else v.costoExtraPorKgClp.toString(),
+            ultimoUsuarioId = v.ultimoUsuarioId
         )
     }
 
     // La patente se convierte a mayúsculas (y se limpia de espacios y guiones) al escribirla.
     fun onPatenteVehiculoChange(valor: String) {
         cambiarVehiculo("patente") { it.copy(patente = ValidadorCatalogo.patenteDeEntrada(valor)) }
+    }
+
+    // Los dos costos se validan juntos (combustible <= transporte): al cambiar uno se limpian ambos errores.
+    fun onCostoCombustibleChange(valor: String) {
+        _vehiculoForm.update { f ->
+            f?.copy(costoCombustiblePorKm = valor, errores = f.errores - "costoCombustible" - "costoTransporte")
+        }
+    }
+
+    fun onCostoTransporteChange(valor: String) {
+        _vehiculoForm.update { f ->
+            f?.copy(costoTransportePorKm = valor, errores = f.errores - "costoCombustible" - "costoTransporte")
+        }
     }
 
     fun cambiarVehiculo(campo: String, cambio: (VehiculoForm) -> VehiculoForm) {
@@ -60,7 +78,7 @@ class CatalogoViewModel(
     fun cerrarVehiculo() { _vehiculoForm.value = null }
 
     fun guardarVehiculo(actor: Usuario): Boolean {
-        if (!PoliticaAcceso.puedeGestionarCatalogos(actor)) return false
+        if (!PoliticaAcceso.puedeGestionarVehiculos(actor)) return false
         val f = _vehiculoForm.value ?: return false
         val patente = ValidadorCatalogo.normalizarPatente(f.patente)
 
@@ -79,7 +97,25 @@ class CatalogoViewModel(
                 put("patente", "No se puede cambiar la patente: el vehículo ya tiene traslados registrados")
             }
             ValidadorCatalogo.validarDescripcion(f.descripcion)?.let { put("descripcion", it) }
-            ValidadorCatalogo.validarCostoPorKm(f.costoPorKm)?.let { put("costoPorKm", it) }
+            // Dueño: un técnico existente (activo, salvo que ya fuera su dueño y luego se desactivó)
+            val duenio = repo.usuarios.value.firstOrNull { it.id == f.usuarioId }
+            when {
+                f.usuarioId == null -> put("usuario", "Selecciona el usuario al que pertenece el vehículo")
+                duenio == null || !duenio.rol.esOperativo -> put("usuario", "El vehículo debe asignarse a un técnico o conductor")
+                !duenio.activo && anterior?.usuarioId != duenio.id -> put("usuario", "El usuario está desactivado")
+            }
+            ValidadorCatalogo.validarCostoExtraPorKg(f.costoExtraPorKg)?.let { put("costoExtra", it) }
+            // Último usuario (opcional): si se indica, debe existir
+            if (f.ultimoUsuarioId != null && repo.usuarios.value.none { it.id == f.ultimoUsuarioId }) {
+                put("ultimoUsuario", "El usuario seleccionado no existe")
+            }
+            ValidadorCatalogo.validarCostoPorKm(f.costoCombustiblePorKm)?.let { put("costoCombustible", it) }
+            ValidadorCatalogo.validarCostoPorKm(f.costoTransportePorKm)?.let { put("costoTransporte", it) }
+            // Regla: el combustible por km no puede ser mayor que el transporte por km
+            if (!containsKey("costoCombustible") && !containsKey("costoTransporte")) {
+                ValidadorCatalogo.validarCombustibleVsTransporte(f.costoCombustiblePorKm, f.costoTransportePorKm)
+                    ?.let { put("costoCombustible", it) }
+            }
         }
         if (errores.isNotEmpty()) {
             _vehiculoForm.update { it?.copy(errores = errores) }
@@ -88,11 +124,15 @@ class CatalogoViewModel(
         repo.guardarVehiculo(
             Vehiculo(
                 id = f.id,
+                usuarioId = f.usuarioId!!,
                 patente = patente,
                 descripcion = f.descripcion.trim(),
                 tipo = f.tipo,
-                costoPorKmClp = ValidadorCatalogo.parsearDecimal(f.costoPorKm)!!,
-                activo = f.activo
+                costoCombustiblePorKmClp = ValidadorCatalogo.parsearDecimal(f.costoCombustiblePorKm)!!,
+                costoTransportePorKmClp = ValidadorCatalogo.parsearDecimal(f.costoTransportePorKm)!!,
+                activo = f.activo,
+                costoExtraPorKgClp = ValidadorCatalogo.parsearDecimal(f.costoExtraPorKg) ?: 0.0,
+                ultimoUsuarioId = f.ultimoUsuarioId
             )
         )
         _vehiculoForm.value = null
@@ -211,10 +251,29 @@ class CatalogoViewModel(
         return true
     }
 
+    // ---------- Eliminar ----------
+    // Mensaje de aviso (por ejemplo, "no se puede eliminar porque está en uso"); null si no hay nada que avisar
+    private val _aviso = MutableStateFlow<String?>(null)
+    val aviso: StateFlow<String?> = _aviso.asStateFlow()
+
+    fun cerrarAviso() { _aviso.value = null }
+
+    // Elimina de la base local y deja la eliminación pendiente para que la próxima sincronización la envíe
+    // al microservicio (DELETE). El repositorio se niega si el registro está en uso.
+    fun eliminarVehiculo(actor: Usuario, id: Int) = eliminar(actor) { repo.eliminarVehiculo(id) }
+    fun eliminarUbicacion(actor: Usuario, id: Int) = eliminar(actor) { repo.eliminarUbicacion(id) }
+    fun eliminarTramo(actor: Usuario, id: Int) = eliminar(actor) { repo.eliminarTramo(id) }
+
+    private fun eliminar(actor: Usuario, accion: () -> String?) {
+        if (!PoliticaAcceso.puedeGestionarCatalogos(actor)) return
+        _aviso.value = accion()
+    }
+
     // Deja todos los formularios cerrados (por ejemplo al cerrar sesión)
     fun cerrarTodo() {
         _vehiculoForm.value = null
         _ubicacionForm.value = null
         _tramoForm.value = null
+        _aviso.value = null
     }
 }

@@ -9,18 +9,20 @@ import com.example.teqruta.model.Ubicacion
 import com.example.teqruta.model.Usuario
 import com.example.teqruta.model.Vehiculo
 
-// Datos de ejemplo para poder probar la app. Distancias, peajes, costo por km de los vehículos y
+// Datos de ejemplo para poder probar la app. Distancias, peajes, costos por km de los vehículos y
 // nombres de clientes son ilustrativos: el administrador debe reemplazarlos por los reales.
 object DatosIniciales {
 
     fun usuarios(): List<Usuario> = listOf(
-        usuario(1, "Administrador TeqMed", "admin@teqmed.cl", "Admin123", Rol.ADMINISTRADOR),
-        usuario(2, "Jefa Servicio Uno", "jefe1@teqmed.cl", "Jefe1234", Rol.JEFE_SERVICIO),
-        usuario(3, "Jefe Servicio Dos", "jefe2@teqmed.cl", "Jefe1234", Rol.JEFE_SERVICIO),
-        usuario(4, "Tecnico Uno", "tecnico1@teqmed.cl", "Tecnico123", Rol.TECNICO, jefeId = 2),
-        usuario(5, "Tecnico Dos", "tecnico2@teqmed.cl", "Tecnico123", Rol.TECNICO, jefeId = 2),
-        usuario(6, "Tecnico Tres", "tecnico3@teqmed.cl", "Tecnico123", Rol.TECNICO, jefeId = 3),
-        usuario(7, "Gerencia Finanzas", "gerencia@teqmed.cl", "Gerencia123", Rol.GERENCIA_FINANZAS)
+        usuario(1, "Administrador TeqRuta", "admin@teqruta.cl", "Admin123", Rol.ADMINISTRADOR),
+        usuario(2, "Jefa Servicio Uno", "jefe1@teqruta.cl", "Jefe1234", Rol.JEFE_SERVICIO),
+        usuario(3, "Jefe Servicio Dos", "jefe2@teqruta.cl", "Jefe1234", Rol.JEFE_SERVICIO),
+        usuario(4, "Tecnico Uno", "tecnico1@teqruta.cl", "Tecnico123", Rol.TECNICO, jefeId = 2),
+        usuario(5, "Tecnico Dos", "tecnico2@teqruta.cl", "Tecnico123", Rol.TECNICO, jefeId = 2),
+        usuario(6, "Tecnico Tres", "tecnico3@teqruta.cl", "Tecnico123", Rol.TECNICO, jefeId = 3),
+        usuario(7, "Gerencia Finanzas", "gerencia@teqruta.cl", "Gerencia123", Rol.GERENCIA_FINANZAS),
+        usuario(8, "Conductor Uno", "conductor1@teqruta.cl", "Conductor123", Rol.CONDUCTOR, jefeId = 2),
+        usuario(9, "Conductor Dos", "conductor2@teqruta.cl", "Conductor123", Rol.CONDUCTOR, jefeId = 3)
     )
 
     private fun usuario(
@@ -36,17 +38,18 @@ object DatosIniciales {
     }
 
     fun vehiculos(): List<Vehiculo> = listOf(
-        Vehiculo(1, "BCDF12", "Camioneta de servicio", TipoVehiculo.EMPRESA, 150.0),
-        Vehiculo(2, "GHJK34", "Auto del técnico", TipoVehiculo.PARTICULAR, 110.0),
-        Vehiculo(3, "LPRS56", "Furgón de servicio", TipoVehiculo.EMPRESA, 170.0)
+        // Cada vehículo está asignado a un técnico o conductor (usuarioId). Combustible por km <= transporte por km.
+        Vehiculo(1, usuarioId = 8, "BCDF12", "Camión de reparto", TipoVehiculo.EMPRESA, 90.0, 150.0, costoExtraPorKgClp = 12.0, ultimoUsuarioId = 5),
+        Vehiculo(2, usuarioId = 5, "GHJK34", "Auto del técnico", TipoVehiculo.PARTICULAR, 70.0, 110.0, costoExtraPorKgClp = 8.0),
+        Vehiculo(3, usuarioId = 9, "LPRS56", "Camión liviano", TipoVehiculo.EMPRESA, 100.0, 170.0, costoExtraPorKgClp = 15.0)
     )
 
     fun ubicaciones(): List<Ubicacion> = listOf(
-        Ubicacion(1, "Sede TeqMed Concepción", "Concepción", "Dirección de la sede", TipoUbicacion.SEDE),
-        Ubicacion(2, "Clínica Ejemplo Concepción", "Concepción", "Dirección de ejemplo 100", TipoUbicacion.CLIENTE),
-        Ubicacion(3, "Centro de Diálisis Ejemplo Chillán", "Chillán", "Dirección de ejemplo 200", TipoUbicacion.CLIENTE),
-        Ubicacion(4, "Hospital Ejemplo Los Ángeles", "Los Ángeles", "Dirección de ejemplo 300", TipoUbicacion.CLIENTE),
-        Ubicacion(5, "Clínica Ejemplo Temuco", "Temuco", "Dirección de ejemplo 400", TipoUbicacion.CLIENTE)
+        Ubicacion(1, "Centro de Distribución Concepción", "Concepción", "Dirección de la sede", TipoUbicacion.SEDE),
+        Ubicacion(2, "Bodega Cliente Concepción", "Concepción", "Dirección de ejemplo 100", TipoUbicacion.CLIENTE),
+        Ubicacion(3, "Centro de Acopio Chillán", "Chillán", "Dirección de ejemplo 200", TipoUbicacion.CLIENTE),
+        Ubicacion(4, "Terminal Cliente Los Ángeles", "Los Ángeles", "Dirección de ejemplo 300", TipoUbicacion.CLIENTE),
+        Ubicacion(5, "Bodega Cliente Temuco", "Temuco", "Dirección de ejemplo 400", TipoUbicacion.CLIENTE)
     )
 
     fun tramos(): List<Tramo> = listOf(

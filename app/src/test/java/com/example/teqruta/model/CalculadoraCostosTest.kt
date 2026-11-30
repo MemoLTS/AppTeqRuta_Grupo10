@@ -7,9 +7,9 @@ import org.junit.Test
 
 class CalculadoraCostosTest {
 
-    // Tramo de 100 km con 2.000 de peaje y un vehículo que cuesta 125,5 por km
+    // Tramo de 100 km con 2.000 de peaje y un vehículo con transporte a 125,5 por km (combustible a 80)
     private val tramo = Tramo(1, origenId = 1, destinoId = 2, distanciaKm = 100.0, peajeClp = 2_000)
-    private val vehiculo = Vehiculo(1, "BCDF12", "Prueba", TipoVehiculo.EMPRESA, 125.5)
+    private val vehiculo = Vehiculo(1, 4, "BCDF12", "Prueba", TipoVehiculo.EMPRESA, 80.0, 125.5)
 
     private fun calcular(kmDeclarados: Double) =
         CalculadoraCostos.calcular(tramo, vehiculo, kmDeclarados, ahoraMs = 123L)

@@ -71,13 +71,40 @@ class PoliticaAccesoTest {
     }
 
     @Test
-    fun `solo el administrador gestiona catalogos y usuarios`() {
+    fun `solo el administrador gestiona catalogos`() {
         assertTrue(PoliticaAcceso.puedeGestionarCatalogos(admin))
-        assertTrue(PoliticaAcceso.puedeGestionarUsuarios(admin))
-        listOf(tecnicoA, jefeA, gerencia).forEach {
-            assertFalse(PoliticaAcceso.puedeGestionarCatalogos(it))
-            assertFalse(PoliticaAcceso.puedeGestionarUsuarios(it))
+        listOf(tecnicoA, jefeA, gerencia).forEach { assertFalse(PoliticaAcceso.puedeGestionarCatalogos(it)) }
+    }
+
+    @Test
+    fun `administrador jefes y gerencia registran usuarios y vehiculos`() {
+        listOf(admin, jefeA, jefeB, gerencia).forEach {
+            assertTrue(PoliticaAcceso.puedeGestionarUsuarios(it))
+            assertTrue(PoliticaAcceso.puedeGestionarVehiculos(it))
         }
+        listOf(tecnicoA, tecnicoB).forEach {
+            assertFalse(PoliticaAcceso.puedeGestionarUsuarios(it))
+            assertFalse(PoliticaAcceso.puedeGestionarVehiculos(it))
+        }
+    }
+
+    @Test
+    fun `solo jefes gerencia y administrador ven el panel de desempeno`() {
+        listOf(admin, jefeA, gerencia).forEach { assertTrue(PoliticaAcceso.puedeVerPanelDesempeno(it)) }
+        listOf(tecnicoA, tecnicoB).forEach { assertFalse(PoliticaAcceso.puedeVerPanelDesempeno(it)) }
+    }
+
+    @Test
+    fun `solo el administrador puede asignar el rol administrador`() {
+        assertTrue(PoliticaAcceso.puedeAsignarRol(admin, Rol.ADMINISTRADOR))
+        assertFalse(PoliticaAcceso.puedeAsignarRol(jefeA, Rol.ADMINISTRADOR))
+        assertTrue(PoliticaAcceso.puedeAsignarRol(gerencia, Rol.CONDUCTOR))
+        assertFalse(PoliticaAcceso.puedeAsignarRol(tecnicoA, Rol.CONDUCTOR))
+    }
+
+    @Test
+    fun `un usuario desactivado no registra vehiculos`() {
+        assertFalse(PoliticaAcceso.puedeGestionarVehiculos(jefeA.copy(activo = false)))
     }
 
     @Test
@@ -86,5 +113,12 @@ class PoliticaAccesoTest {
         assertFalse(PoliticaAcceso.puedeRegistrarTraslados(inactivo))
         assertFalse(PoliticaAcceso.puedeVerTraslados(inactivo))
         assertTrue(PoliticaAcceso.filtrarVisibles(inactivo, lista, todos).isEmpty())
+    }
+
+    @Test
+    fun `un vehiculo solo es usable por su dueno`() {
+        val vehiculo = Vehiculo(1, tecnicoA.id, "BCDF12", "Camión", TipoVehiculo.EMPRESA, 90.0, 150.0)
+        assertTrue(PoliticaAcceso.esVehiculoDe(tecnicoA, vehiculo))
+        assertFalse(PoliticaAcceso.esVehiculoDe(tecnicoB, vehiculo))
     }
 }

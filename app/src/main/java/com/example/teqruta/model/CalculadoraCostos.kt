@@ -4,10 +4,10 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 // Único lugar donde se calcula el costo de un traslado. El técnico solo declara los kilómetros
-// recorridos (con decimales); el monto sale de datos oficiales (distancia del tramo y costo por
-// km del vehículo), por lo que no depende de estimaciones manuales. Es una función pura.
+// recorridos (con decimales); el monto sale de datos oficiales (distancia del tramo y costo de
+// transporte por km del vehículo), por lo que no depende de estimaciones manuales. Es una función pura.
 //
-// Fórmula: costo por distancia = distancia oficial del tramo * costo por km del vehículo
+// Fórmula: costo por distancia = distancia oficial del tramo * costo de transporte por km del vehículo
 //          costo total = costo por distancia + peajes del tramo
 //          desviación = (km declarados - distancia oficial) / distancia oficial
 //
@@ -23,12 +23,12 @@ object CalculadoraCostos {
         distanciaDeclaradaKm: Double,
         ahoraMs: Long
     ): CalculoCosto {
-        val costoDistancia = (tramo.distanciaKm * vehiculo.costoPorKmClp).roundToInt()
+        val costoDistancia = (tramo.distanciaKm * vehiculo.costoTransportePorKmClp).roundToInt()
         val desviacion = (distanciaDeclaradaKm - tramo.distanciaKm) / tramo.distanciaKm
         return CalculoCosto(
             distanciaOficialKm = tramo.distanciaKm,
             distanciaDeclaradaKm = distanciaDeclaradaKm,
-            costoPorKmClp = vehiculo.costoPorKmClp,
+            costoPorKmClp = vehiculo.costoTransportePorKmClp,
             costoDistanciaClp = costoDistancia,
             peajeClp = tramo.peajeClp,
             costoTotalClp = costoDistancia + tramo.peajeClp,

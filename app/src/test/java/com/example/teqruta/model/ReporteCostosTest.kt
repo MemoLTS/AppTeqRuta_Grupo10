@@ -6,11 +6,11 @@ import org.junit.Test
 class ReporteCostosTest {
 
     private val sede = Ubicacion(1, "Sede", "Concepción", "Dir 1", TipoUbicacion.SEDE)
-    private val clinicaA = Ubicacion(2, "Clínica A", "Concepción", "Dir 2", TipoUbicacion.CLIENTE)
-    private val clinicaB = Ubicacion(3, "Clínica B", "Chillán", "Dir 3", TipoUbicacion.CLIENTE)
-    private val ubicaciones = listOf(sede, clinicaA, clinicaB)
+    private val bodegaA = Ubicacion(2, "Bodega A", "Concepción", "Dir 2", TipoUbicacion.CLIENTE)
+    private val bodegaB = Ubicacion(3, "Bodega B", "Chillán", "Dir 3", TipoUbicacion.CLIENTE)
+    private val ubicaciones = listOf(sede, bodegaA, bodegaB)
     private val tecnico = Usuario(4, "Tecnico", "t@x.cl", Rol.TECNICO, true, "", "", jefeId = 9)
-    private val vehiculo = Vehiculo(1, "BCDF12", "Camioneta", TipoVehiculo.EMPRESA, 100.0)
+    private val vehiculo = Vehiculo(1, 4, "BCDF12", "Camión", TipoVehiculo.EMPRESA, 60.0, 100.0)
 
     private fun calculo(costo: Int, desviacion: Boolean = false) = CalculoCosto(
         distanciaOficialKm = 100.0, distanciaDeclaradaKm = 100.0, costoPorKmClp = 100.0,
@@ -30,7 +30,7 @@ class ReporteCostosTest {
         val vuelta = traslado(2, 2, 1, EstadoTraslado.VALIDADO, 1000)
         val filas = ReporteCostos.resumir(listOf(ida, vuelta), DimensionReporte.CLIENTE, listOf(tecnico), listOf(vehiculo), ubicaciones)
         assertEquals(1, filas.size)
-        assertEquals("Clínica A", filas[0].etiqueta)
+        assertEquals("Bodega A", filas[0].etiqueta)
         assertEquals(2000, filas[0].costoTotalClp)
         assertEquals(2, filas[0].traslados)
     }
@@ -53,7 +53,7 @@ class ReporteCostosTest {
             traslado(2, 1, 3, EstadoTraslado.VALIDADO, 9000, desv = true)
         )
         val filas = ReporteCostos.resumir(lista, DimensionReporte.CLIENTE, listOf(tecnico), listOf(vehiculo), ubicaciones)
-        assertEquals(listOf("Clínica B", "Clínica A"), filas.map { it.etiqueta })
+        assertEquals(listOf("Bodega B", "Bodega A"), filas.map { it.etiqueta })
         assertEquals(1, filas[0].conDesviacion)
     }
 
