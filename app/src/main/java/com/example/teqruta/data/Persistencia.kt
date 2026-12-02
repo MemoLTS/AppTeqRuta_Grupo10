@@ -1,5 +1,6 @@
 package com.example.teqruta.data
 
+import com.example.teqruta.model.Boleta
 import com.example.teqruta.model.Tramo
 import com.example.teqruta.model.Traslado
 import com.example.teqruta.model.Ubicacion
@@ -15,12 +16,15 @@ interface Persistencia {
     fun leerUbicaciones(): List<Ubicacion>
     fun leerTramos(): List<Tramo>
     fun leerTraslados(): List<Traslado>
+    fun leerBoletas(): List<Boleta>
 
     fun guardarUsuario(u: Usuario)
     fun guardarVehiculo(v: Vehiculo)
     fun guardarUbicacion(u: Ubicacion)
     fun guardarTramo(t: Tramo)
     fun guardarTraslado(t: Traslado)
+    // Las boletas son un registro de lo emitido: solo se agregan, no se editan ni se eliminan
+    fun guardarBoleta(b: Boleta)
 
     // Eliminan un registro por id. La base rechaza (excepción) borrar algo que otros registros referencian.
     fun eliminarVehiculo(id: Int)

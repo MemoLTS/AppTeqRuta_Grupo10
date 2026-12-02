@@ -19,6 +19,7 @@ import com.example.teqruta.ui.components.MensajeCentrado
 import com.example.teqruta.ui.screens.AccionHome
 import com.example.teqruta.ui.screens.CatalogosScreen
 import com.example.teqruta.model.PanelDesempeno
+import com.example.teqruta.ui.screens.BoletasScreen
 import com.example.teqruta.ui.screens.CotizadorScreen
 import com.example.teqruta.viewmodel.CotizadorViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -282,7 +283,20 @@ fun AppNavigation(
             val usuario = usuarioActual ?: return@composable
             val cotizadorViewModel: CotizadorViewModel = viewModel()
             Pantalla(titulo = "Cotizar pedido", usuario = usuario) { padding ->
-                CotizadorScreen(viewModel = cotizadorViewModel, usuario = usuario, modifier = Modifier.padding(padding))
+                CotizadorScreen(
+                    viewModel = cotizadorViewModel,
+                    usuario = usuario,
+                    onVerBoletas = { mainViewModel.navigateTo(Screen.Boletas) },
+                    modifier = Modifier.padding(padding)
+                )
+            }
+        }
+
+        composable(Screen.Boletas.route) {
+            val usuario = usuarioActual ?: return@composable
+            val cotizadorViewModel: CotizadorViewModel = viewModel()
+            Pantalla(titulo = "Boletas emitidas", usuario = usuario) { padding ->
+                BoletasScreen(viewModel = cotizadorViewModel, usuario = usuario, modifier = Modifier.padding(padding))
             }
         }
 

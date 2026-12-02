@@ -13,7 +13,7 @@ class NavegacionTest {
 
     private val pantallas = listOf(
         Screen.Login, Screen.Home, Screen.TrasladoNuevo, Screen.TrasladoFinalizar, Screen.Traslados,
-        Screen.Reportes, Screen.Catalogos, Screen.Usuarios, Screen.UsuarioForm
+        Screen.Reportes, Screen.Cotizador, Screen.Boletas, Screen.Catalogos, Screen.Usuarios, Screen.UsuarioForm
     )
 
     @Test fun `las rutas son unicas y no vacias`() {

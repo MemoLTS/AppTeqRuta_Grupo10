@@ -8,9 +8,9 @@ import androidx.room.RoomDatabase
 @Database(
     entities = [
         UsuarioEntidad::class, VehiculoEntidad::class, UbicacionEntidad::class,
-        TramoEntidad::class, TrasladoEntidad::class
+        TramoEntidad::class, TrasladoEntidad::class, BoletaEntidad::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 abstract class TeqRutaRoomDatabase : RoomDatabase() {
@@ -19,4 +19,5 @@ abstract class TeqRutaRoomDatabase : RoomDatabase() {
     abstract fun ubicaciones(): UbicacionDao
     abstract fun tramos(): TramoDao
     abstract fun traslados(): TrasladoDao
+    abstract fun boletas(): BoletaDao
 }

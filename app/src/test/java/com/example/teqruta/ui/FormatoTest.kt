@@ -22,6 +22,12 @@ class FormatoTest {
         assertEquals("12,35 km", Formato.km(12.35))
     }
 
+    @Test fun `kg usa coma decimal y agrupa los miles`() {
+        assertEquals("100 kg", Formato.kg(100.0))
+        assertEquals("12,5 kg", Formato.kg(12.5))
+        assertEquals("1.500 kg", Formato.kg(1500.0))
+    }
+
     @Test fun `km agrupa los miles`() {
         assertEquals("1.250,0 km", Formato.km(1250.0))
     }

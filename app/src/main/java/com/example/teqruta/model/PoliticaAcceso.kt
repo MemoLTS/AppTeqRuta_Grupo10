@@ -47,6 +47,10 @@ object PoliticaAcceso {
             tecnico?.jefeId == actor.id
 
     // Un vehículo pertenece a un usuario (Vehiculo.usuarioId): solo su dueño lo usa en sus traslados.
+    // Boletas que puede ver el actor: admin, jefes y gerencia ven todas; técnicos y conductores, solo las que emitieron
+    fun boletasVisibles(actor: Usuario, boletas: List<Boleta>): List<Boleta> =
+        if (puedeVerPanelDesempeno(actor)) boletas else boletas.filter { it.emisorId == actor.id }
+
     fun esVehiculoDe(actor: Usuario, vehiculo: Vehiculo): Boolean = vehiculo.usuarioId == actor.id
 
     // Solo el propio técnico finaliza su traslado en curso.

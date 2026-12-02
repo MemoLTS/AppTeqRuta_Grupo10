@@ -3,6 +3,7 @@ package com.example.teqruta.viewmodel
 import androidx.lifecycle.ViewModel
 import com.example.teqruta.data.AppContainer
 import com.example.teqruta.data.RepositorioDatos
+import com.example.teqruta.model.Boleta
 import com.example.teqruta.model.CotizacionPedido
 import com.example.teqruta.model.CotizadorPedido
 import com.example.teqruta.model.PoliticaAcceso
@@ -22,7 +23,9 @@ data class EstadoCotizador(
     // Pago aparte al conductor (CLP, opcional): se ingresa en el formulario
     val pagoConductor: String = "",
     val errores: Map<String, String> = emptyMap(),
-    val cotizacion: CotizacionPedido? = null
+    val cotizacion: CotizacionPedido? = null,
+    // Boleta emitida a partir de la cotización actual (null mientras no se genere)
+    val boleta: Boleta? = null
 )
 
 // Cotizador de pedidos: se elige un vehículo (los costos ya están registrados en él), se ingresa el kilometraje
@@ -39,16 +42,33 @@ class CotizadorViewModel(
         it.activo && (!actor.rol.esOperativo || PoliticaAcceso.esVehiculoDe(actor, it))
     }
 
-    fun onVehiculoChange(id: Int) = _estado.update { it.copy(vehiculoId = id, cotizacion = null, errores = it.errores - "vehiculo") }
+    fun onVehiculoChange(id: Int) = _estado.update { it.copy(vehiculoId = id, cotizacion = null, boleta = null, errores = it.errores - "vehiculo") }
 
     fun onKilometrosChange(valor: String) =
-        _estado.update { it.copy(kilometros = valor, cotizacion = null, errores = it.errores - "kilometros") }
+        _estado.update { it.copy(kilometros = valor, cotizacion = null, boleta = null, errores = it.errores - "kilometros") }
 
     fun onPesoChange(valor: String) =
-        _estado.update { it.copy(pesoKg = valor, cotizacion = null, errores = it.errores - "peso") }
+        _estado.update { it.copy(pesoKg = valor, cotizacion = null, boleta = null, errores = it.errores - "peso") }
 
     fun onPagoConductorChange(valor: String) =
-        _estado.update { it.copy(pagoConductor = valor, cotizacion = null, errores = it.errores - "pagoConductor") }
+        _estado.update { it.copy(pagoConductor = valor, cotizacion = null, boleta = null, errores = it.errores - "pagoConductor") }
+
+    val boletas: StateFlow<List<Boleta>> get() = repo.boletas
+
+    fun boletasVisibles(actor: Usuario): List<Boleta> = PoliticaAcceso.boletasVisibles(actor, repo.boletas.value)
+
+    // Genera la boleta de la cotización actual y la guarda en la base. Retorna null si no hay cotización.
+    // Si ya se generó para esta cotización devuelve la misma (no duplica boletas al tocar el botón dos veces).
+    fun generarBoleta(actor: Usuario, ahoraMs: Long = System.currentTimeMillis()): Boleta? {
+        val e = _estado.value
+        e.boleta?.let { return it }
+        val cotizacion = e.cotizacion ?: return null
+        val vehiculo = vehiculosDisponibles(actor).firstOrNull { it.id == e.vehiculoId } ?: return null
+        val conductor = repo.usuarios.value.firstOrNull { it.id == vehiculo.usuarioId && it.rol == Rol.CONDUCTOR }
+        val emitida = repo.emitirBoleta(Boleta.desde(cotizacion, vehiculo, actor, conductor, ahoraMs))
+        _estado.update { it.copy(boleta = emitida) }
+        return emitida
+    }
 
     fun limpiar() { _estado.value = EstadoCotizador() }
 
@@ -63,13 +83,13 @@ class CotizadorViewModel(
             CotizadorPedido.validarPagoConductor(e.pagoConductor)?.let { put("pagoConductor", it) }
         }
         if (errores.isNotEmpty() || vehiculo == null) {
-            _estado.update { it.copy(errores = errores, cotizacion = null) }
+            _estado.update { it.copy(errores = errores, cotizacion = null, boleta = null) }
             return false
         }
         val km = ValidadorCatalogo.parsearDecimal(e.kilometros)!!
         val peso = ValidadorCatalogo.parsearDecimal(e.pesoKg) ?: 0.0
         val pago = Math.round(ValidadorCatalogo.parsearDecimal(e.pagoConductor) ?: 0.0).toInt()
-        _estado.update { it.copy(errores = emptyMap(), cotizacion = CotizadorPedido.cotizar(vehiculo, km, peso, pago)) }
+        _estado.update { it.copy(errores = emptyMap(), boleta = null, cotizacion = CotizadorPedido.cotizar(vehiculo, km, peso, pago)) }
         return true
     }
 }

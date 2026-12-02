@@ -108,3 +108,24 @@ data class TrasladoEntidad(
     @ColumnInfo(name = "calc_hay_desviacion") val calcHayDesviacion: Boolean?,
     @ColumnInfo(name = "calc_ms") val calcMs: Long?
 )
+
+// Boleta de pago emitida desde el cotizador. Guarda una copia de los datos del momento y no tiene claves foráneas a
+// propósito: la boleta es un comprobante y debe sobrevivir aunque el vehículo o el usuario cambien.
+@Entity(tableName = "boletas", indices = [Index("numero", unique = true), Index("emisor_id")])
+data class BoletaEntidad(
+    @PrimaryKey val id: Int,
+    val numero: String,
+    @ColumnInfo(name = "emitida_ms") val emitidaMs: Long,
+    @ColumnInfo(name = "emisor_id") val emisorId: Int,
+    @ColumnInfo(name = "emisor_nombre") val emisorNombre: String,
+    val patente: String,
+    @ColumnInfo(name = "vehiculo_descripcion") val vehiculoDescripcion: String,
+    @ColumnInfo(name = "conductor_nombre") val conductorNombre: String?,
+    val kilometros: Double,
+    @ColumnInfo(name = "peso_kg") val pesoKg: Double,
+    @ColumnInfo(name = "costo_combustible_clp") val costoCombustibleClp: Int,
+    @ColumnInfo(name = "costo_peso_clp") val costoPesoClp: Int,
+    @ColumnInfo(name = "subtotal_clp") val subtotalClp: Int,
+    @ColumnInfo(name = "pago_conductor_clp") val pagoConductorClp: Int,
+    @ColumnInfo(name = "total_clp") val totalClp: Int
+)

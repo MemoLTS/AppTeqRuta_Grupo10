@@ -1,5 +1,6 @@
 package com.example.teqruta.data
 
+import com.example.teqruta.model.Boleta
 import com.example.teqruta.model.CalculadoraCostos
 import com.example.teqruta.model.EstadoTraslado
 import com.example.teqruta.model.Tramo
@@ -28,12 +29,14 @@ class RepositorioDatos(
     private val _ubicaciones = MutableStateFlow(bd.leerUbicaciones())
     private val _tramos = MutableStateFlow(bd.leerTramos())
     private val _traslados = MutableStateFlow(bd.leerTraslados())
+    private val _boletas = MutableStateFlow(bd.leerBoletas())
 
     val usuarios: StateFlow<List<Usuario>> = _usuarios.asStateFlow()
     val vehiculos: StateFlow<List<Vehiculo>> = _vehiculos.asStateFlow()
     val ubicaciones: StateFlow<List<Ubicacion>> = _ubicaciones.asStateFlow()
     val tramos: StateFlow<List<Tramo>> = _tramos.asStateFlow()
     val traslados: StateFlow<List<Traslado>> = _traslados.asStateFlow()
+    val boletas: StateFlow<List<Boleta>> = _boletas.asStateFlow()
 
     // Guarda un registro: si su id es 0 le asigna el siguiente id; si no, reemplaza el existente.
     // Primero escribe en la base de datos y, si resulta bien, actualiza la lista en memoria.
@@ -68,6 +71,18 @@ class RepositorioDatos(
 
     fun guardarTramo(t: Tramo): Tramo =
         _tramos.guardar(t, { it.id }, { x, id -> x.copy(id = id) }, bd::guardarTramo)
+
+    // ---------- Boletas ----------
+
+    // Guarda una boleta nueva con el siguiente id y su número correlativo (B-000001, B-000002…).
+    // Las boletas no se editan ni se eliminan: son el comprobante de lo cotizado.
+    fun emitirBoleta(boleta: Boleta): Boleta {
+        val id = (_boletas.value.maxOfOrNull { it.id } ?: 0) + 1
+        val emitida = boleta.copy(id = id, numero = Boleta.formatearNumero(id))
+        bd.guardarBoleta(emitida)
+        _boletas.update { it + emitida }
+        return emitida
+    }
 
     // ---------- Eliminación ----------
     // Cada función retorna null si eliminó el registro, o el motivo por el que no se puede. Lo eliminado se

@@ -3,7 +3,7 @@
 **1. Nombre del proyecto:** TeqRuta – registro y costeo de traslados del personal técnico de TeqRuta Logística SpA
 (DSY1105 – Desarrollo de Aplicaciones Móviles, CITT Concepción).
 
-**2. Integrantes (Grupo 10):** _Integrante 1: nombre y apellido_ · _Integrante 2: nombre y apellido_ (completar antes de entregar).
+**2. Integrantes (Grupo 10):** _Integrante 1: Guillermo Schroeder ·
 
 **3. Funcionalidades**
 - App Android (Kotlin + Jetpack Compose, MVVM) con login por rol (técnico, conductor, jefe de servicio, gerencia, administrador), registro
@@ -100,14 +100,17 @@ Al eliminar, la próxima sincronización envía el `DELETE` al microservicio. Al
 
 ## Usuarios de prueba
 
-| Correo | Contraseña | Perfil |
-|---|---|---|
-| admin@teqruta.cl | Admin123 | Administrador |
-| jefe1@teqruta.cl | Jefe1234 | Jefe de servicio (equipo: técnicos 1 y 2 y conductor 1) |
-| jefe2@teqruta.cl | Jefe1234 | Jefe de servicio (equipo: técnico 3 y conductor 2) |
-| tecnico1@teqruta.cl · tecnico2@teqruta.cl · tecnico3@teqruta.cl | Tecnico123 | Técnico |
-| conductor1@teqruta.cl · conductor2@teqruta.cl | Conductor123 | Conductor del camión |
-| gerencia@teqruta.cl | Gerencia123 | Gerencia / Finanzas |
+| ID | Nombre | Correo | Contraseña | Perfil / Rol | Jefe Asignado |
+|---|---|---|---|---|---|
+| 1 | Administrador TeqRuta | `admin@teqruta.cl` | `Admin123` | Administrador | N/A |
+| 2 | Jefa Servicio Uno | `jefe1@teqruta.cl` | `Jefe1234` | Jefe de servicio | N/A |
+| 3 | Jefe Servicio Dos | `jefe2@teqruta.cl` | `Jefe1234` | Jefe de servicio | N/A |
+| 4 | Tecnico Uno | `tecnico1@teqruta.cl` | `Tecnico123` | Técnico | Jefa Servicio Uno (ID 2) |
+| 5 | Tecnico Dos | `tecnico2@teqruta.cl` | `Tecnico123` | Técnico | Jefa Servicio Uno (ID 2) |
+| 6 | Tecnico Tres | `tecnico3@teqruta.cl` | `Tecnico123` | Técnico | Jefe Servicio Dos (ID 3) |
+| 7 | Gerencia Finanzas | `gerencia@teqruta.cl` | `Gerencia123` | Gerencia / Finanzas | N/A |
+| 8 | Conductor Uno | `conductor1@teqruta.cl` | `Conductor123` | Conductor | Jefa Servicio Uno (ID 2) |
+| 9 | Conductor Dos | `conductor2@teqruta.cl` | `Conductor123` | Conductor | Jefe Servicio Dos (ID 3) |
 
 Las ubicaciones, distancias, peajes y vehículos precargados son **datos de ejemplo**:
 el administrador debe reemplazarlos por los reales. Los datos se guardan en la base Room (SQLite) del dispositivo:
@@ -144,7 +147,7 @@ app/src/main/java/com/example/teqruta/
 ├── navigation/   Screen, NavigationEvent, AppNavigation
 └── ui/
     ├── components/  AppScaffold, CampoFormulario, SelectorDesplegable, SelectorRol, DialogoFormulario, MensajeCentrado
-    ├── screens/     Login, Home, TrasladoNuevo, TrasladoFinalizar, Traslados, Reportes, Catalogos, Usuarios, UsuarioForm
+    ├── screens/     Login, Home, TrasladoNuevo, TrasladoFinalizar, Traslados, Reportes, Cotizador, Boletas, Catalogos, Usuarios, UsuarioForm
     ├── theme/       Color, Theme, Type
     └── utils/       Formato, WindowSizeUtils
 app/src/test/        Pruebas unitarias en la JVM: modelo, repositorio, JSON, cliente REST, sincronización,
@@ -214,6 +217,7 @@ Para un servidor real cambiar `teqruta.usuariosUrl` / `teqruta.trasladosUrl` (cu
 
 ## Pago al conductor y panel de desempeño
 
+- **Boleta de pago:** tras calcular el costo, el botón "Generar boleta de pago" crea una boleta con número correlativo (`B-000001`…), fecha, quién la emite, vehículo, conductor asignado, kilómetros, peso y los montos (combustible, recargo, subtotal, pago al conductor y total). Se guarda en la tabla `boletas` de Room (copia de los datos del momento, sin claves foráneas: es un comprobante y no cambia si luego se edita el vehículo), se muestra como documento y se puede **compartir** como texto. La pantalla "Boletas emitidas" las lista: admin, jefes y gerencia ven todas; técnicos y conductores, solo las que emitieron. Las boletas no se editan ni se eliminan y no se sincronizan con el servidor. Documento académico con datos ficticios, no tributario. Código: `model/Boleta.kt` (`Boleta`, `DocumentoBoleta`), `BoletasScreen.kt`.
 - **Pago aparte al conductor:** es un valor que se **ingresa en el formulario de cotización** (campo "Pago aparte al conductor (CLP, opcional)"); no está guardado en el vehículo. La cotización lo muestra en una línea aparte: `subtotal = combustible + recargo por peso`, `total = subtotal + pago al conductor`. En blanco equivale a $0. El cálculo está en `model/CotizadorPedido.kt`.
 - **Gráfico en la página principal** (solo jefes de servicio, gerencia y administrador; permiso `VER_PANEL_DESEMPENO`): barras con los traslados por estado (en curso, por validar, validados, rechazados) y el porcentaje de aprobación, más una barra apilada con los vehículos **disponibles** (activos sin traslado en curso), **en uso** e **inactivos**. El jefe ve solo su equipo; gerencia y administrador ven todo. El cálculo está en `model/PanelDesempeno.kt` y el dibujo (Canvas, sin librerías externas) en `ui/components/GraficoDesempeno.kt`.
-- La base Room está en versión 4 (migración destructiva: al actualizar se recrea sola con los datos de ejemplo). Si la app se cierra al abrir con el error "Room cannot verify the data integrity", desinstálenla del emulador o borren sus datos.
+- La base Room está en versión 5 (migración destructiva: al actualizar se recrea sola con los datos de ejemplo). Si la app se cierra al abrir con el error "Room cannot verify the data integrity", desinstálenla del emulador o borren sus datos.

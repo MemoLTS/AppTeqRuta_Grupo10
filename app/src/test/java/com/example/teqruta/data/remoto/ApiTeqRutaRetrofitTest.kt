@@ -9,10 +9,8 @@ import com.example.teqruta.model.Ubicacion
 import com.example.teqruta.model.Traslado
 import com.example.teqruta.model.Usuario
 import com.example.teqruta.model.Vehiculo
-import okhttp3.mockwebserver.Dispatcher
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
-import okhttp3.mockwebserver.RecordedRequest
+import com.sun.net.httpserver.HttpServer
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -23,49 +21,50 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-// Pruebas del cliente REST contra MockWebServer (OkHttp) en la JVM de la prueba: no necesitan internet ni servidor externo.
+// Pruebas del cliente REST contra un servidor HTTP real levantado en la propia JVM de la prueba
+// (com.sun.net.httpserver, incluido en el JDK): no necesitan internet ni un servidor externo.
 class ApiTeqRutaRetrofitTest {
 
     private data class Peticion(val metodo: String, val ruta: String, val autorizacion: String?, val tipoContenido: String?, val cuerpo: String)
 
-    private lateinit var servidor: MockWebServer
+    private lateinit var servidor: HttpServer
     private val peticiones = mutableListOf<Peticion>()
     private var codigo = 200
     private var respuesta = "[]"
 
     @Before
     fun iniciar() {
-        servidor = MockWebServer()
-        servidor.dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest): MockResponse {
-                peticiones.add(
-                    Peticion(
-                        request.method ?: "", request.path?.substringBefore('?') ?: "",
-                        request.getHeader("Authorization"),
-                        request.getHeader("Content-Type"),
-                        request.body.readUtf8()
-                    )
+        servidor = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        servidor.createContext("/") { ex ->
+            peticiones.add(
+                Peticion(
+                    ex.requestMethod, ex.requestURI.path,
+                    ex.requestHeaders.getFirst("Authorization"),
+                    ex.requestHeaders.getFirst("Content-Type"),
+                    String(ex.requestBody.readBytes(), Charsets.UTF_8)
                 )
-                val bytes = respuesta.toByteArray(Charsets.UTF_8)
-                val response = MockResponse().setResponseCode(codigo)
-                    .addHeader("Content-Type", "application/json; charset=utf-8")
-                if (bytes.isNotEmpty()) {
-                    response.setBody(respuesta)
-                }
-                return response
+            )
+            val bytes = respuesta.toByteArray(Charsets.UTF_8)
+            ex.responseHeaders.add("Content-Type", "application/json; charset=utf-8")
+            if (bytes.isEmpty()) {
+                ex.sendResponseHeaders(codigo, -1)
+            } else {
+                ex.sendResponseHeaders(codigo, bytes.size.toLong())
+                ex.responseBody.use { it.write(bytes) }
             }
+            ex.close()
         }
         servidor.start()
     }
 
     @After
     fun detener() {
-        servidor.shutdown()
+        servidor.stop(0)
     }
 
     // La URL base se escribe a propósito sin "/" final: el cliente debe normalizarla
     private fun api(token: String = "") =
-        ApiTeqRutaRetrofit(ConfiguracionApi(servidor.url("/api/v1").toString().removeSuffix("/"), token, 2_000, 2_000))
+        ApiTeqRutaRetrofit(ConfiguracionApi("http://127.0.0.1:${servidor.address.port}/api/v1", token, 2_000, 2_000))
 
     private val traslado = Traslado(
         id = 7, tecnicoId = 4, patente = "BCDF12", origenId = 1, destinoId = 3, inicioMs = 1_000,
@@ -242,6 +241,7 @@ class ApiTeqRutaRetrofitTest {
 
     @Test
     fun `sin servidor escuchando se informa como sin conexion`() = runBlocking {
+        // Se reserva un puerto libre y se cierra: nadie escucha ahí
         val puerto = ServerSocket(0).use { it.localPort }
         val api = ApiTeqRutaRetrofit(ConfiguracionApi("http://127.0.0.1:$puerto/api/v1", "", 1_000, 1_000))
         assertEquals(TipoErrorApi.SIN_CONEXION, (api.obtenerVehiculos() as ResultadoApi.Error).tipo)
@@ -292,20 +292,17 @@ class ApiTeqRutaRetrofitTest {
 
     @Test
     fun `cada microservicio usa su propia URL base`() = runBlocking {
-        val otro = MockWebServer()
+        val otro = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         val rutasOtro = mutableListOf<String>()
-        otro.dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest): MockResponse {
-                rutasOtro.add(request.path?.substringBefore('?') ?: "")
-                return MockResponse().setResponseCode(200).setBody("[]")
-            }
+        otro.createContext("/") { ex ->
+            rutasOtro.add(ex.requestURI.path); ex.sendResponseHeaders(200, 2); ex.responseBody.use { it.write("[]".toByteArray()) }; ex.close()
         }
         otro.start()
         try {
             val api = ApiTeqRutaRetrofit(
                 ConfiguracionApi(
-                    urlBase = servidor.url("/api/v1").toString().removeSuffix("/"), token = "",
-                    urlTraslados = otro.url("/api/v1").toString().removeSuffix("/")
+                    urlBase = "http://127.0.0.1:${servidor.address.port}/api/v1", token = "",
+                    urlTraslados = "http://127.0.0.1:${otro.address.port}/api/v1"
                 )
             )
             api.obtenerVehiculos()
@@ -313,7 +310,7 @@ class ApiTeqRutaRetrofitTest {
             assertEquals(listOf("/api/v1/vehiculos"), peticiones.map { it.ruta })
             assertEquals(listOf("/api/v1/tramos"), rutasOtro)
         } finally {
-            otro.shutdown()
+            otro.stop(0)
         }
     }
 }

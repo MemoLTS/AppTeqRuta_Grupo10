@@ -121,4 +121,16 @@ class PoliticaAccesoTest {
         assertTrue(PoliticaAcceso.esVehiculoDe(tecnicoA, vehiculo))
         assertFalse(PoliticaAcceso.esVehiculoDe(tecnicoB, vehiculo))
     }
+
+    @Test
+    fun `boletas visibles segun el rol`() {
+        fun boleta(id: Int, emisor: Int) = Boleta(
+            id, "B-$id", 0L, emisor, "U$emisor", "AA11BB", "Camión", null, 1.0, 0.0, 0, 0, 0, 0, 0
+        )
+        val todas = listOf(boleta(1, 4), boleta(2, 5))
+        assertEquals(2, PoliticaAcceso.boletasVisibles(admin, todas).size)
+        assertEquals(2, PoliticaAcceso.boletasVisibles(jefeA, todas).size)
+        assertEquals(2, PoliticaAcceso.boletasVisibles(gerencia, todas).size)
+        assertEquals(listOf(1), PoliticaAcceso.boletasVisibles(tecnicoA, todas).map { it.id })
+    }
 }

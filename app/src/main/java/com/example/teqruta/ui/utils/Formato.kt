@@ -19,6 +19,13 @@ object Formato {
         return formato.format(valor) + " km"
     }
 
+    // Peso en kilogramos: 100 kg · 12,5 kg
+    fun kg(valor: Double): String {
+        val formato = NumberFormat.getNumberInstance(locale)
+        formato.maximumFractionDigits = 2
+        return formato.format(valor) + " kg"
+    }
+
     // Costo por kilómetro: $130,0/km
     fun clpPorKm(valor: Double): String = "$" + String.format(locale, "%.1f", valor) + "/km"
 

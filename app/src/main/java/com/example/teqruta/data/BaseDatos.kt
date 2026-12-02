@@ -2,12 +2,14 @@ package com.example.teqruta.data
 
 import android.content.Context
 import androidx.room.Room
+import com.example.teqruta.data.room.BoletaEntidad
 import com.example.teqruta.data.room.TeqRutaRoomDatabase
 import com.example.teqruta.data.room.TramoEntidad
 import com.example.teqruta.data.room.TrasladoEntidad
 import com.example.teqruta.data.room.UbicacionEntidad
 import com.example.teqruta.data.room.UsuarioEntidad
 import com.example.teqruta.data.room.VehiculoEntidad
+import com.example.teqruta.model.Boleta
 import com.example.teqruta.model.CalculoCosto
 import com.example.teqruta.model.EstadoTraslado
 import com.example.teqruta.model.Rol
@@ -114,6 +116,16 @@ class BaseDatos(private val bd: TeqRutaRoomDatabase) : Persistencia {
         )
     }
 
+    override fun leerBoletas(): List<Boleta> = bd.boletas().todas().map {
+        Boleta(
+            id = it.id, numero = it.numero, emitidaMs = it.emitidaMs, emisorId = it.emisorId,
+            emisorNombre = it.emisorNombre, patente = it.patente, vehiculoDescripcion = it.vehiculoDescripcion,
+            conductorNombre = it.conductorNombre, kilometros = it.kilometros, pesoKg = it.pesoKg,
+            costoCombustibleClp = it.costoCombustibleClp, costoPesoClp = it.costoPesoClp, subtotalClp = it.subtotalClp,
+            pagoConductorClp = it.pagoConductorClp, totalClp = it.totalClp
+        )
+    }
+
     // ---------- Escritura (insertar o actualizar por id) ----------
 
     override fun guardarUsuario(u: Usuario) = bd.usuarios().guardar(
@@ -151,6 +163,14 @@ class BaseDatos(private val bd: TeqRutaRoomDatabase) : Persistencia {
             )
         )
     }
+
+    override fun guardarBoleta(b: Boleta) = bd.boletas().insertar(
+        BoletaEntidad(
+            b.id, b.numero, b.emitidaMs, b.emisorId, b.emisorNombre, b.patente, b.vehiculoDescripcion,
+            b.conductorNombre, b.kilometros, b.pesoKg, b.costoCombustibleClp, b.costoPesoClp, b.subtotalClp,
+            b.pagoConductorClp, b.totalClp
+        )
+    )
 
     // ---------- Eliminación (por id) ----------
     // Room lanza SQLiteConstraintException si otros registros referencian la fila.

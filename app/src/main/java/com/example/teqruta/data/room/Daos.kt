@@ -54,3 +54,10 @@ abstract class TrasladoDao {
     @Update abstract fun actualizar(e: TrasladoEntidad): Int
     @Transaction open fun guardar(e: TrasladoEntidad) { if (actualizar(e) == 0) insertar(e) }
 }
+
+@Dao
+abstract class BoletaDao {
+    @Query("SELECT * FROM boletas ORDER BY id") abstract fun todas(): List<BoletaEntidad>
+    // Solo inserta: el número es único y una boleta ya emitida no se modifica
+    @Insert abstract fun insertar(e: BoletaEntidad)
+}

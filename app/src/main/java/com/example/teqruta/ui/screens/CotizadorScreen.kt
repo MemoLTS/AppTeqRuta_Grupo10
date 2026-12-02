@@ -1,5 +1,6 @@
 package com.example.teqruta.ui.screens
 
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,14 +12,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.teqruta.model.DocumentoBoleta
 import com.example.teqruta.model.Usuario
 import com.example.teqruta.ui.components.CampoFormulario
 import com.example.teqruta.ui.components.SelectorDesplegable
@@ -30,8 +34,10 @@ import com.example.teqruta.viewmodel.CotizadorViewModel
 fun CotizadorScreen(
     viewModel: CotizadorViewModel,
     usuario: Usuario,
+    onVerBoletas: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val estado by viewModel.estado.collectAsState()
     val vehiculos = viewModel.vehiculosDisponibles(usuario)
     val vehiculo = vehiculos.firstOrNull { it.id == estado.vehiculoId }
@@ -100,6 +106,33 @@ fun CotizadorScreen(
                     )
                 }
             }
+            if (estado.boleta == null) {
+                Button(onClick = { viewModel.generarBoleta(usuario) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Generar boleta de pago")
+                }
+            }
         }
+
+        estado.boleta?.let { b ->
+            val texto = DocumentoBoleta.texto(b)
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Boleta ${b.numero} guardada", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(texto, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            Button(
+                onClick = {
+                    val envio = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, "Boleta ${b.numero}")
+                        putExtra(Intent.EXTRA_TEXT, texto)
+                    }
+                    context.startActivity(Intent.createChooser(envio, "Compartir boleta"))
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Compartir boleta") }
+        }
+        OutlinedButton(onClick = onVerBoletas, modifier = Modifier.fillMaxWidth()) { Text("Ver boletas emitidas") }
     }
 }

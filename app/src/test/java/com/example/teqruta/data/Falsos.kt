@@ -3,6 +3,7 @@ package com.example.teqruta.data
 import com.example.teqruta.data.remoto.AlmacenSync
 import com.example.teqruta.data.remoto.ApiTeqRuta
 import com.example.teqruta.data.remoto.ResultadoApi
+import com.example.teqruta.model.Boleta
 import com.example.teqruta.model.Rol
 import com.example.teqruta.model.Tramo
 import com.example.teqruta.model.Traslado
@@ -26,6 +27,7 @@ class PersistenciaEnMemoria(
     private val ub = ubicaciones.toMutableList()
     private val t = tramos.toMutableList()
     private val tr = traslados.toMutableList()
+    private val bo = mutableListOf<Boleta>()
 
     var rechazar: (Any) -> Boolean = { false }
 
@@ -40,12 +42,14 @@ class PersistenciaEnMemoria(
     override fun leerUbicaciones() = ub.toList()
     override fun leerTramos() = t.toList()
     override fun leerTraslados() = tr.toList()
+    override fun leerBoletas() = bo.toList()
 
     override fun guardarUsuario(u: Usuario) = this.u.guardar(u) { it.id }
     override fun guardarVehiculo(v: Vehiculo) = this.v.guardar(v) { it.id }
     override fun guardarUbicacion(u: Ubicacion) = ub.guardar(u) { it.id }
     override fun guardarTramo(t: Tramo) = this.t.guardar(t) { it.id }
     override fun guardarTraslado(t: Traslado) = tr.guardar(t) { it.id }
+    override fun guardarBoleta(b: Boleta) = bo.guardar(b) { it.id }
 
     override fun eliminarVehiculo(id: Int) { v.removeAll { it.id == id } }
     override fun eliminarUbicacion(id: Int) { ub.removeAll { it.id == id } }
